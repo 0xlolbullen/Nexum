@@ -143,7 +143,7 @@ and a pilot customer contact. Each milestone ends with a demo and a tagged relea
 | M3 | Time & payroll v1 | done (0.3.0) | premiums, holidays, rounding, bi-weekly, vacation balance, payslip PDFs by e-mail, bookkeeping journal with SIE 4/CSV; still open: reconciliation view, Fortnox API |
 | M4 | Automation v1 | done (0.3.0) | e-mail + chat + webhook, row-based rule builder, retries, dry runs, report, 26 recipes; still open: digest mode, per-department scoping |
 | M5 | Insight | mostly done (0.3.0) | labour cost vs budget per department, overtime/premium and absence trends, coverage heatmap, CSV exports, weekly digest e-mail; still open: saved views, Excel export, headcount changes |
-| M6 | Security & compliance | mostly done (0.2.0) | password reset, CSRF, rate limits, security headers, GDPR export/anonymise; still open: OIDC, retention job, external review |
+| M6 | Security & compliance | mostly done (0.3.0) | password reset, CSRF, rate limits, security headers, GDPR export/anonymise, OIDC single sign-on; still open: retention job, external review |
 | M7 | Launch | 1–2 | setup wizard done; still open: docs site, monitoring, load test, pilot sign-off, `v1.0.0` |
 
 ### M1 · Operate safely (2 weeks)
@@ -199,7 +199,7 @@ Goal: a non-technical admin builds a rule in under two minutes and trusts it.
 
 ### M6 · Security & compliance (2 weeks)
 
-- Password reset by e-mail, password policy, session management (revoke all), optional OIDC (Google Workspace, Microsoft Entra).
+- Password reset by e-mail, password policy, session management (revoke all), ~~optional OIDC (Google Workspace, Microsoft Entra)~~ (0.3.0).
 - CSRF tokens on all forms (today: `SameSite=Lax` cookies), rate limiting on login, security headers, dependency audit in CI.
 - GDPR: export and erase an employee's data, retention policy for time entries and notifications, access log.
 
@@ -248,12 +248,12 @@ has an acceptance criterion so it can be copied straight into a GitHub issue.
 12. ~~Bookkeeping exports (CSV, SIE4).~~ Done in 0.3.0 (journal page, SIE 4 and CSV, account settings).
 13. ~~Condition/action builder without JSON.~~ Done in 0.3.0 (row-based editor, JSON under Advanced).
 14. Digest mode (incoming-webhook channel is done).
-15. ~~Password reset and OIDC login; login rate limiting.~~ Done in 0.2.0 (OIDC and the docs site remain).
+15. ~~Password reset and OIDC login; login rate limiting.~~ Done (OIDC single sign-on in 0.3.0).
 16. Retention job as an automation recipe (GDPR export/erase is done).
 17. CSV import/export for employees, departments, shifts.
 18. ~~iCal feed and printable schedule.~~ Done in 0.2.0.
 19. ~~Dashboard trends (labour cost vs budget, overtime, absence).~~ Done in 0.3.0 (`/reports`, `/api/v1/reports/*`).
-20. ~~Onboarding wizard and user/admin docs site.~~ Done in 0.2.0 (OIDC and the docs site remain).
+20. ~~Onboarding wizard and user/admin docs site.~~ Done in 0.2.0 (the docs site remains).
 
 **P2**
 

@@ -3,6 +3,10 @@
 <div class="login-box">
   <h1>Sign in to {{ settings.app_name }}</h1>
   <p class="muted">Company overview, schedules, pay and automation in one place.</p>
+  {% if settings.oidc_enabled %}
+  <a class="btn btn-primary btn-block" href="/auth/sso/start{% if next %}?next={{ next|urlencode }}{% endif %}">Sign in with {{ settings.oidc_provider_name }}</a>
+  <div class="divider"><span>or use a password</span></div>
+  {% endif %}
   <form method="post" action="/login" class="stack">{{ csrf_input }}
     <input type="hidden" name="next" value="{{ next }}">
     <label>Email <input type="email" name="email" required autofocus></label>

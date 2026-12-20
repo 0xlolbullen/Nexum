@@ -89,7 +89,29 @@ Environment variables (prefix `NEXUM_`) or a `.env` file; see [`.env.example`](.
 | `NEXUM_AUTOMATION_WEBHOOKS_ENABLED` | `false` | allow the `webhook` / `chat_webhook` actions to call out |
 | `NEXUM_AUTOMATION_RETRY_ATTEMPTS` | `3` | attempts for webhook/chat/e-mail actions |
 | `NEXUM_AUTOMATION_RETRY_BACKOFF_SECONDS` | `0.5` | linear backoff between attempts |
+| `NEXUM_OIDC_ISSUER`, `NEXUM_OIDC_CLIENT_ID`, `NEXUM_OIDC_CLIENT_SECRET` | | single sign-on through an OpenID Connect provider (see below) |
 | `NEXUM_COMPANY_NAME`, `NEXUM_TIMEZONE`, `NEXUM_DEFAULT_CURRENCY`, `NEXUM_WEEKLY_OVERTIME_THRESHOLD_HOURS`, `NEXUM_OVERTIME_MULTIPLIER` | | defaults for the company settings row on first start; edit them on `/settings` afterwards |
+
+### Single sign-on (OpenID Connect)
+
+Nexum can sign people in through any OpenID Connect provider: Microsoft Entra ID, Google
+Workspace, Okta, Keycloak, Authentik and others. Register a *web application* at the provider
+with the redirect URI `https://<your host>/auth/sso/callback`, then set:
+
+| Variable | Meaning |
+|---|---|
+| `NEXUM_OIDC_ISSUER` | The provider's issuer URL, e.g. `https://login.microsoftonline.com/<tenant-id>/v2.0` or `https://accounts.google.com`. Discovery is read from `<issuer>/.well-known/openid-configuration`. |
+| `NEXUM_OIDC_CLIENT_ID`, `NEXUM_OIDC_CLIENT_SECRET` | The registered application's credentials. |
+| `NEXUM_OIDC_PROVIDER_NAME` | Button label on the sign-in page ("Sign in with Microsoft"). |
+| `NEXUM_OIDC_ALLOWED_DOMAINS` | Comma-separated e-mail domains allowed to sign in. Empty allows any domain. |
+| `NEXUM_OIDC_AUTO_PROVISION` | `true` creates an employee login the first time someone with a matching active employee record signs in. Default `false`: only existing logins. |
+| `NEXUM_OIDC_REDIRECT_URI` | Set when a reverse proxy hides the public URL. |
+
+The flow is the authorization code flow with PKCE. The ID token is verified against the
+provider's published keys (issuer, audience, expiry and nonce), the account is matched by
+e-mail address, and the login is pinned to the provider's subject on the first sign-in so a
+re-used e-mail address cannot take over an existing account. Password sign-in stays available
+as a fallback for administrators.
 
 ## Docker
 
@@ -116,8 +138,7 @@ Product plan, roadmap and backlog to v1.0: [`docs/PLAN.md`](docs/PLAN.md).
 ## Status
 
 Version 0.2.0 covers milestones M0 to M6 of the plan except a few items listed there
-(rule builder without JSON, Slack/Teams beyond incoming webhooks, OIDC, onboarding docs
-site). It runs on SQLite or PostgreSQL with migrations, and the test suite (about 140
+(Slack/Teams beyond incoming webhooks, onboarding docs site). It runs on SQLite or PostgreSQL with migrations, and the test suite (about 140
 tests, ~95% line coverage) runs against both. See [`CHANGELOG.md`](CHANGELOG.md).
 
 ## License

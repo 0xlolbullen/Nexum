@@ -43,6 +43,10 @@ class User(Base):
     session_salt: Mapped[str] = mapped_column(String(32), default=new_session_salt)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    # Subject at the single sign-on provider, pinned on the first SSO sign-in
+    sso_subject: Mapped[str | None] = mapped_column(
+        String(255), nullable=True, unique=True, index=True
+    )
 
     employee: Mapped[Employee | None] = relationship(back_populates="user", uselist=False)
     notifications: Mapped[list[Notification]] = relationship(

@@ -32,6 +32,28 @@ class Settings(BaseSettings):
     automation_retry_attempts: int = 3
     automation_retry_backoff_seconds: float = 0.5
 
+    # Single sign-on (OpenID Connect). Set the issuer and client id to show the button.
+    oidc_issuer: str = Field(
+        default="",
+        description="Issuer URL, e.g. https://login.microsoftonline.com/<tenant>/v2.0; "
+        "discovery is read from <issuer>/.well-known/openid-configuration",
+    )
+    oidc_client_id: str = ""
+    oidc_client_secret: str = ""
+    oidc_scopes: str = "openid email profile"
+    oidc_provider_name: str = Field(default="single sign-on", description="Sign-in button label")
+    oidc_redirect_uri: str = Field(
+        default="", description="Override when a proxy hides the public URL (…/auth/sso/callback)"
+    )
+    oidc_allowed_domains: str = Field(
+        default="", description="Comma-separated e-mail domains allowed to sign in (empty: any)"
+    )
+    oidc_auto_provision: bool = Field(
+        default=False,
+        description="Create an employee login on first sign-in when an active employee record "
+        "has the same e-mail address",
+    )
+
     # Company defaults used the first time the settings row is created
     company_name: str = "My company"
     timezone: str = "UTC"
@@ -42,6 +64,15 @@ class Settings(BaseSettings):
     @property
     def is_test(self) -> bool:
         return self.environment == "test"
+
+    @property
+    def oidc_enabled(self) -> bool:
+        return bool(self.oidc_issuer and self.oidc_client_id)
+
+    @property
+    def oidc_domain_list(self) -> list[str]:
+        parts = (part.strip().lower().lstrip("@") for part in self.oidc_allowed_domains.split(","))
+        return [part for part in parts if part]
 
 
 @lru_cache(maxsize=1)

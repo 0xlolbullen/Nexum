@@ -96,3 +96,6 @@ table.heat td.heat-cell.gap { outline: 2px solid #fbb315; outline-offset: -2px; 
 .builder-action .params label > input, .builder-action .params label > select { width: 100%; }
 .builder-action .params .span-all, .builder-action .params > small { grid-column: 1 / -1; }
 .builder legend { font-weight: 600; } .builder .btn { align-self: center; }
+.btn-block { display: flex; justify-content: center; width: 100%; box-sizing: border-box; }
+.divider { display: flex; align-items: center; gap: 10px; margin: 14px 0; color: var(--muted); font-size: 12px; }
+.divider::before, .divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }

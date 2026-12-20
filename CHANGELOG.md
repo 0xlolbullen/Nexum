@@ -10,6 +10,9 @@
 - Dashboard tile for this month's labour cost against budget.
 - Tests pin the clock (`nexum.models.types.freeze_time`) so the suite does not depend on the real date.
 
+### Single sign-on
+- Sign in through any OpenID Connect provider (Microsoft Entra ID, Google Workspace, Okta, Keycloak, ...): authorization code flow with PKCE, ID tokens verified against the provider's keys, accounts matched by e-mail and pinned to the provider's subject on first use. Optional domain allow-list and automatic logins for existing employee records. Configured with the `NEXUM_OIDC_*` variables; password sign-in remains as a fallback.
+
 ### Automation editor
 - Rules are built from rows: a field/operator/value row per condition (with suggestions and plain-language operators, any/all matching) and a block per action whose parameter fields follow the chosen action. Values are typed automatically (numbers, booleans, lists). JSON remains available under *Advanced* and is used for nested conditions.
 - Rule pages describe conditions and actions in words; the JSON definition folds away.

@@ -20,6 +20,7 @@ from nexum.automation import builder, get_engine
 from nexum.automation import schedule as schedule_rules
 from nexum.automation.actions import list_actions
 from nexum.automation.engine import AutomationEngine
+from nexum.config import get_settings
 from nexum.errors import (
     AuthenticationError,
     NexumError,
@@ -65,6 +66,7 @@ from nexum.services import (
     people,
     reports,
     scheduling,
+    sso,
     time_tracking,
 )
 from nexum.services.calendar import (
@@ -383,6 +385,51 @@ def password_submit(
     deps.login(request, user)
     flash(request, "Password changed. Other devices have been signed out.")
     return redirect(home_for(user))
+
+
+@web_router.get("/auth/sso/start")
+def sso_start(request: Request, user: OptionalUser) -> Response:
+    """Send the browser to the identity provider (single sign-on)."""
+    settings = get_settings()
+    if not settings.oidc_enabled:
+        raise NotFoundError("Single sign-on is not configured")
+    if user is not None:
+        return redirect(home_for(user))
+    try:
+        url = sso.begin(
+            settings,
+            request.session,
+            redirect_uri=sso.redirect_uri(settings, str(request.base_url)),
+            next_url=request.query_params.get("next"),
+        )
+    except sso.SsoError as exc:
+        flash(request, str(exc), "error")
+        return redirect("/login")
+    return redirect(url)
+
+
+@web_router.get("/auth/sso/callback")
+def sso_callback(request: Request, db: DbSession) -> Response:
+    """Finish single sign-on: verify the provider's answer and open a session."""
+    settings = get_settings()
+    if not settings.oidc_enabled:
+        raise NotFoundError("Single sign-on is not configured")
+    try:
+        user, next_url = sso.complete(
+            db,
+            settings,
+            request.session,
+            dict(request.query_params),
+            redirect_uri=sso.redirect_uri(settings, str(request.base_url)),
+        )
+    except NexumError as exc:
+        db.rollback()
+        flash(request, str(exc), "error")
+        return redirect("/login")
+    db.commit()
+    deps.login(request, user)
+    safe = next_url.startswith("/") and not next_url.startswith("//")
+    return redirect(next_url if safe else home_for(user))
 
 
 @web_router.post("/logout")
