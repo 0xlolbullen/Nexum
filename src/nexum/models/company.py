@@ -27,11 +27,16 @@ class CompanySettings(Base):
     name: Mapped[str] = mapped_column(String(160), default="My company")
     timezone: Mapped[str] = mapped_column(String(64), default="UTC")
     currency: Mapped[str] = mapped_column(String(3), default="SEK")
+    org_number: Mapped[str | None] = mapped_column(String(32), nullable=True)
     default_weekly_hours: Mapped[Decimal] = mapped_column(Hours(), default=Decimal("40"))
 
     # Payroll rules
     weekly_overtime_threshold_hours: Mapped[Decimal] = mapped_column(Hours(), default=Decimal("40"))
     overtime_multiplier: Mapped[Decimal] = mapped_column(FixedPoint(2), default=Decimal("1.5"))
+    employer_contribution_rate: Mapped[Decimal] = mapped_column(
+        FixedPoint(2), default=Decimal("31.42")
+    )
+    bookkeeping_accounts: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     premium_rules: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     holidays: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     rounding_minutes: Mapped[int] = mapped_column(Integer, default=0)

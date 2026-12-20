@@ -359,6 +359,17 @@ RECIPES: list[dict[str, Any]] = [
         "estimated_minutes_saved": 20,
     },
     {
+        "key": "payslip-emails",
+        "name": "E-mail payslips as PDF when a period closes",
+        "description": "When a pay period is closed, each employee receives their payslip as a PDF at their work e-mail. Off by default: enable it once SMTP is configured and the payslips look right.",
+        "trigger_type": TriggerType.EVENT,
+        "trigger_config": {"event": "pay_period.closed"},
+        "conditions": [],
+        "actions": [{"type": "email_payslips", "params": {}}],
+        "estimated_minutes_saved": 30,
+        "enabled": False,
+    },
+    {
         "key": "welcome-new-employee",
         "name": "Welcome new employees and start onboarding",
         "trigger_type": TriggerType.EVENT,
@@ -394,7 +405,7 @@ def install_recipes(session: Session, *, reset: bool = False) -> list[Automation
     for recipe in RECIPES:
         rule = session.scalar(select(AutomationRule).where(AutomationRule.key == recipe["key"]))
         if rule is None:
-            rule = AutomationRule(key=recipe["key"], enabled=True)
+            rule = AutomationRule(key=recipe["key"], enabled=bool(recipe.get("enabled", True)))
             session.add(rule)
         elif not reset:
             continue

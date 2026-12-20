@@ -317,7 +317,9 @@ def test_automation_endpoints(client: TestClient, company: Company, recipes: Non
     from nexum.automation.recipes import RECIPES
 
     rules = client.get("/api/v1/automations/rules").json()
-    assert len(rules) == len(RECIPES) and all(r["enabled"] for r in rules)
+    assert {r["key"]: r["enabled"] for r in rules} == {
+        recipe["key"]: recipe.get("enabled", True) for recipe in RECIPES
+    }
     assert len(client.get("/api/v1/automations/actions").json()) >= 15
     assert "shift.created" in client.get("/api/v1/automations/events").json()
     assert client.get("/api/v1/automations/stats").json()["total_rules"] == len(RECIPES)

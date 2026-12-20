@@ -30,8 +30,8 @@
   </section>
   <section class="card">
     <h2>Payslips</h2>
-    <table><thead><tr><th>Period</th><th>Hours</th><th>Gross</th><th>Status</th></tr></thead><tbody>
-    {% for p in payslips %}<tr><td><a href="/me/pay/{{ p.id }}">{{ p.pay_period.label }}</a></td><td>{{ p.regular_hours }} + {{ p.overtime_hours }} OT</td><td><strong>{{ p.gross_amount|money(p.currency) }}</strong></td><td><span class="badge badge-{{ p.pay_period.status.value }}">{{ p.pay_period.status.value }}</span></td></tr>{% else %}<tr><td colspan="4" class="muted">No payslips yet.</td></tr>{% endfor %}
+    <table><thead><tr><th>Period</th><th>Hours</th><th>Gross</th><th>Status</th><th></th></tr></thead><tbody>
+    {% for p in payslips %}<tr><td><a href="/me/pay/{{ p.id }}">{{ p.pay_period.label }}</a></td><td>{{ p.regular_hours }} + {{ p.overtime_hours }} OT</td><td><strong>{{ p.gross_amount|money(p.currency) }}</strong></td><td><span class="badge badge-{{ p.pay_period.status.value }}">{{ p.pay_period.status.value }}</span></td><td><a class="btn btn-xs" href="/me/pay/{{ p.id }}.pdf">PDF</a></td></tr>{% else %}<tr><td colspan="5" class="muted">No payslips yet.</td></tr>{% endfor %}
     </tbody></table>
   </section>
 </div>

@@ -6,7 +6,7 @@ their schedules and pay, and an automation engine does the coordination work in 
 - **Overview** — headcount, scheduled hours, open shifts, projected payroll, approvals backlog, and how many hours the automations saved.
 - **Scheduling** — weekly templates, draft → publish flow, open shifts, auto-assignment that respects clashes, time off, availability, skills and weekly hours; employees claim open shifts, drop or hand over their own.
 - **Time & attendance** — clock in/out, manual entries, manager approval, automatic chasing of missing entries, no-show and forgotten clock-out detection.
-- **Payroll** — monthly or bi-weekly periods, weekly overtime, evening/night/weekend/holiday premiums, rounding and break rules, unpaid-leave deductions, vacation balance, printable payslips, CSV export.
+- **Payroll** — monthly or bi-weekly periods, weekly overtime, evening/night/weekend/holiday premiums, rounding and break rules, unpaid-leave deductions, vacation balance, payslips as PDF (download or e-mail), bookkeeping journal with SIE 4 and CSV export.
 - **Employee self-service** — my shifts (with an iCal feed), my pay, my time, my requests, my availability, notifications by e-mail if wanted.
 - **Insights** — labour cost vs budget per department and month (estimates until payroll closes), overtime and premium trends, absence rates, a coverage heatmap for the coming days, CSV exports and a weekly digest e-mail.
 - **Automation** — rules made of *trigger → conditions → actions*, 25 built-in recipes, a rule editor with dry runs, e-mail and Slack/Teams delivery, run history and an effectiveness report.

@@ -51,8 +51,9 @@ def recipes_table() -> str:
     rows = ["| Key | Trigger | Actions | Saves/run |", "|---|---|---|---|"]
     for recipe in RECIPES:
         acts = ", ".join(f"`{a['type']}`" for a in recipe["actions"])
+        key = f"`{recipe['key']}`" + ("" if recipe.get("enabled", True) else " (off by default)")
         rows.append(
-            f"| `{recipe['key']}` | {describe_trigger(recipe)} | {acts} | "
+            f"| {key} | {describe_trigger(recipe)} | {acts} | "
             f"{recipe.get('estimated_minutes_saved', 0)} min |"
         )
     return "\n".join(rows)

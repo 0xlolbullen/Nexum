@@ -4,7 +4,8 @@
   <h1>Payslip</h1>
   <div class="row">
     {% if current_user.has_role(Role.MANAGER) %}<a class="btn btn-sm" href="/payroll/{{ period.id }}">Back to period</a>{% else %}<a class="btn btn-sm" href="/me/pay">Back</a>{% endif %}
-    <a class="btn btn-sm btn-primary" href="#" data-print>Print / save as PDF</a>
+    <a class="btn btn-sm" href="{% if current_user.has_role(Role.MANAGER) %}/payroll/{{ period.id }}/payslips/{{ slip.id }}.pdf{% else %}/me/pay/{{ slip.id }}.pdf{% endif %}">Download PDF</a>
+    <a class="btn btn-sm btn-primary" href="#" data-print>Print</a>
   </div>
 </div>
 <section class="card payslip">

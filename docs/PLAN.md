@@ -140,7 +140,7 @@ and a pilot customer contact. Each milestone ends with a demo and a tagged relea
 | M0 | Foundation | done | v0.1.0: green CI, seedable demo, all modules present |
 | M1 | Operate safely | done (0.2.0) | migrations, Postgres in CI, company time zone; still open: backup runbook, CSV employee import |
 | M2 | Scheduling v1 | done (0.3.0) | availability, claims/drops/hand-overs, skills, iCal feed, print view, coverage heatmap |
-| M3 | Time & payroll v1 | mostly done (0.2.0) | premiums, holidays, rounding, bi-weekly, vacation balance, printable payslips, CSV; still open: payslip PDF/e-mail, SIE/Fortnox exports, reconciliation view |
+| M3 | Time & payroll v1 | done (0.3.0) | premiums, holidays, rounding, bi-weekly, vacation balance, payslip PDFs by e-mail, bookkeeping journal with SIE 4/CSV; still open: reconciliation view, Fortnox API |
 | M4 | Automation v1 | mostly done (0.2.0) | e-mail + chat + webhook, structured trigger editor, retries, dry runs, report, 14 new recipes; still open: condition/action builder without JSON, digest mode, per-department scoping |
 | M5 | Insight | mostly done (0.3.0) | labour cost vs budget per department, overtime/premium and absence trends, coverage heatmap, CSV exports, weekly digest e-mail; still open: saved views, Excel export, headcount changes |
 | M6 | Security & compliance | mostly done (0.2.0) | password reset, CSRF, rate limits, security headers, GDPR export/anonymise; still open: OIDC, retention job, external review |
@@ -244,8 +244,8 @@ has an acceptance criterion so it can be copied straight into a GitHub issue.
 8. ~~Skills on templates and employees; candidate ranking uses them.~~ Done in 0.2.0.
 9. ~~Premium (unsocial hours) rules and holiday calendar in payroll.~~ Done in 0.2.0.
 10. ~~Break/rounding rules; vacation accrual and balance.~~ Done in 0.2.0.
-11. Payslip PDF and e-mail delivery (the SMTP channel with per-user preferences is done; printable payslip pages exist).
-12. Bookkeeping exports (CSV, SIE4).
+11. ~~Payslip PDF and e-mail delivery.~~ Done in 0.3.0 (PDF per payslip/period, `email_payslips` action, opt-in recipe).
+12. ~~Bookkeeping exports (CSV, SIE4).~~ Done in 0.3.0 (journal page, SIE 4 and CSV, account settings).
 13. Condition/action builder without JSON (structured trigger editor, dry runs and retries are done).
 14. Digest mode (incoming-webhook channel is done).
 15. ~~Password reset and OIDC login; login rate limiting.~~ Done in 0.2.0 (OIDC and the docs site remain).

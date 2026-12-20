@@ -131,6 +131,7 @@ def seed(
         company.update_company(
             session,
             name="Nexum Demo AB",
+            org_number="556677-8899",
             timezone="Europe/Stockholm",
             currency="SEK",
             premium_rules=[

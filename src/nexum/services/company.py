@@ -13,7 +13,7 @@ from nexum.config import get_settings
 from nexum.errors import ValidationError
 from nexum.models import User
 from nexum.models.company import SINGLETON_ID, CompanySettings, PayPeriodType
-from nexum.services import audit
+from nexum.services import audit, bookkeeping
 from nexum.services.calendar import load_timezone, set_timezone
 
 EDITABLE_FIELDS: tuple[str, ...] = (
@@ -38,6 +38,9 @@ EDITABLE_FIELDS: tuple[str, ...] = (
     "smtp_password",
     "smtp_from",
     "smtp_use_tls",
+    "org_number",
+    "employer_contribution_rate",
+    "bookkeeping_accounts",
 )
 
 
@@ -200,6 +203,23 @@ def update_company(
     if "overtime_multiplier" in changes:
         changes["overtime_multiplier"] = _decimal(
             changes["overtime_multiplier"], "overtime_multiplier", Decimal("1")
+        )
+    if "employer_contribution_rate" in changes:
+        rate = _decimal(
+            changes["employer_contribution_rate"], "employer_contribution_rate", Decimal("0")
+        )
+        if rate > 100:
+            raise ValidationError("employer_contribution_rate is a percentage between 0 and 100")
+        changes["employer_contribution_rate"] = rate
+    if "org_number" in changes:
+        raw = changes["org_number"]
+        org_number = str(raw).strip() if raw is not None else ""
+        if len(org_number) > 32:
+            raise ValidationError("org_number is too long")
+        changes["org_number"] = org_number or None
+    if "bookkeeping_accounts" in changes:
+        changes["bookkeeping_accounts"] = bookkeeping.validate_accounts(
+            changes["bookkeeping_accounts"]
         )
     for key in ("rounding_minutes", "auto_break_minutes", "smtp_port"):
         if key in changes:

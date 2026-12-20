@@ -121,6 +121,7 @@ is credited only when at least one action reports that it did real work.
 | `close_previous_pay_period` | — | Close the previous pay period (last month or last bi-weekly period): final payslips, locked. |
 | `compute_current_payroll` | — | Recompute payslip previews for the current (open) pay period. |
 | `contract_end_reminders` | `days`: int (default 30) | Remind managers about employees whose contract ends within the coming days. |
+| `email_payslips` | `period_id`: int (optional; default: the event's period or the latest closed period) | E-mail every payslip of a closed period as a PDF to its employee; skips ones already sent. |
 | `email_report` | `role`: admin|manager (default manager), `to`: extra addresses, `months`: int (default 3) | E-mail the insight digest (labour cost vs budget, trends, absence, coverage gaps). |
 | `flag_long_open_entries` | `max_hours`: int (default 14) | Remind employees (and managers) about time entries that were never clocked out. |
 | `flag_missing_time_entries` | `days`: look-back window (default 3) | Nudge employees (and managers) about ended shifts that have no time entry. |
@@ -183,6 +184,7 @@ keeping your enable/disable choices. `--reset` restores every recipe's definitio
 | `understaffing-forecast` | daily at 07:00 (company time) | `understaffing_forecast` | 15 min |
 | `contract-end-reminders` | daily at 08:00 (company time) | `contract_end_reminders` | 10 min |
 | `weekly-insight-digest` | weekly on Mon at 07:30 (company time) | `email_report` | 20 min |
+| `payslip-emails` (off by default) | `pay_period.closed` | `email_payslips` | 30 min |
 | `welcome-new-employee` | `employee.created` | `notify_employee`, `notify_role` | 10 min |
 
 ## Adding an action

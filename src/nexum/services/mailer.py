@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging
 import smtplib
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from email.message import EmailMessage
 
@@ -17,10 +17,18 @@ log = logging.getLogger("nexum.mail")
 
 
 @dataclass(frozen=True)
+class Attachment:
+    filename: str
+    content: bytes
+    mime_type: str = "application/octet-stream"
+
+
+@dataclass(frozen=True)
 class Message:
     to: str
     subject: str
     body: str
+    attachments: tuple[Attachment, ...] = ()
 
 
 Transport = Callable[[CompanySettings, Message], None]
@@ -38,6 +46,14 @@ def smtp_transport(settings: CompanySettings, message: Message) -> None:
     email["To"] = message.to
     email["Subject"] = message.subject
     email.set_content(message.body)
+    for attachment in message.attachments:
+        maintype, _, subtype = attachment.mime_type.partition("/")
+        email.add_attachment(
+            attachment.content,
+            maintype=maintype or "application",
+            subtype=subtype or "octet-stream",
+            filename=attachment.filename,
+        )
     with smtplib.SMTP(settings.smtp_host or "", settings.smtp_port, timeout=15) as client:
         if settings.smtp_use_tls:
             client.starttls()
@@ -46,20 +62,32 @@ def smtp_transport(settings: CompanySettings, message: Message) -> None:
         client.send_message(email)
 
 
-def send(settings: CompanySettings, to: str, subject: str, body: str) -> bool:
+def send(
+    settings: CompanySettings,
+    to: str,
+    subject: str,
+    body: str,
+    attachments: Sequence[Attachment] = (),
+) -> bool:
     """Send one e-mail; returns False when e-mail is not configured. Raises on transport errors."""
     if not settings.email_configured:
         return False
     transport = _transport or smtp_transport
-    transport(settings, Message(to=to, subject=subject, body=body))
+    transport(settings, Message(to=to, subject=subject, body=body, attachments=tuple(attachments)))
     log.info("sent mail to %s: %s", to, subject)
     return True
 
 
-def try_send(settings: CompanySettings, to: str, subject: str, body: str) -> bool:
+def try_send(
+    settings: CompanySettings,
+    to: str,
+    subject: str,
+    body: str,
+    attachments: Sequence[Attachment] = (),
+) -> bool:
     """Best-effort variant used by notifications: never raises."""
     try:
-        return send(settings, to, subject, body)
+        return send(settings, to, subject, body, attachments)
     except Exception:  # pragma: no cover - depends on the SMTP server
         log.exception("could not send mail to %s", to)
         return False

@@ -5,11 +5,11 @@ from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from nexum.api.deps import AdminUser, DbSession, ManagerUser
 from nexum.models import PayPeriodType
-from nexum.services import company
+from nexum.services import bookkeeping, company
 from nexum.services.calendar import COMMON_TIMEZONES
 
 router = APIRouter(prefix="/company", tags=["company"])
@@ -18,9 +18,16 @@ router = APIRouter(prefix="/company", tags=["company"])
 class CompanyOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
+    @field_validator("bookkeeping_accounts", mode="before")
+    @classmethod
+    def _effective_accounts(cls, value: Any) -> dict[str, str]:
+        stored = value or {}
+        return {k: str(stored.get(k) or d) for k, d in bookkeeping.DEFAULT_ACCOUNTS.items()}
+
     name: str
     timezone: str
     currency: str
+    org_number: str | None
     default_weekly_hours: Decimal
     weekly_overtime_threshold_hours: Decimal
     overtime_multiplier: Decimal
@@ -32,6 +39,8 @@ class CompanyOut(BaseModel):
     vacation_days_per_year: Decimal
     pay_period_type: PayPeriodType
     biweekly_anchor: date | None
+    employer_contribution_rate: Decimal
+    bookkeeping_accounts: dict[str, str]
     email_notifications_enabled: bool
     email_configured: bool
     smtp_host: str | None
@@ -46,6 +55,7 @@ class CompanyPatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=160)
     timezone: str | None = None
     currency: str | None = None
+    org_number: str | None = None
     default_weekly_hours: Decimal | None = None
     weekly_overtime_threshold_hours: Decimal | None = None
     overtime_multiplier: Decimal | None = None
@@ -57,6 +67,8 @@ class CompanyPatch(BaseModel):
     vacation_days_per_year: Decimal | None = None
     pay_period_type: PayPeriodType | None = None
     biweekly_anchor: date | None = None
+    employer_contribution_rate: Decimal | None = None
+    bookkeeping_accounts: dict[str, str] | None = None
     email_notifications_enabled: bool | None = None
     smtp_host: str | None = None
     smtp_port: int | None = None

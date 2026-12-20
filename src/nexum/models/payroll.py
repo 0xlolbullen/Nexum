@@ -66,6 +66,7 @@ class Payslip(Base):
     currency: Mapped[str] = mapped_column(String(3), default="SEK")
     details: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     generated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    emailed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 
     pay_period: Mapped[PayPeriod] = relationship(back_populates="payslips")
     employee: Mapped[Employee] = relationship(back_populates="payslips")

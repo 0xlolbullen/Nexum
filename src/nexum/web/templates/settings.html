@@ -40,6 +40,17 @@
         <small class="muted">Each entry: {"date": "2026-12-25", "label": "Christmas Day", "multiplier": 2.0}. The highest applicable multiplier wins.</small>
       </label>
     </section>
+    <section class="card stack">
+      <h2>Bookkeeping</h2>
+      <div class="row">
+        <label>Organisation number <input name="org_number" value="{{ c.org_number or '' }}" placeholder="556677-8899"></label>
+        <label>Employer contributions (%) <input name="employer_contribution_rate" value="{{ c.employer_contribution_rate }}"></label>
+      </div>
+      <div class="row">
+        {% for key, label in account_labels.items() %}<label>{{ label }} <input name="account_{{ key }}" value="{{ accounts[key] }}" inputmode="numeric" pattern="[0-9]{3,6}"></label>{% endfor %}
+      </div>
+      <small class="muted">Used by the payroll journal and the SIE 4 export on each pay period. Defaults follow the BAS chart of accounts.</small>
+    </section>
   </div>
   <div class="stack">
     <section class="card stack">

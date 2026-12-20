@@ -35,6 +35,7 @@ from nexum.models import (
     AvailabilityRule,
     Employee,
     EmploymentType,
+    PayPeriodStatus,
     Payslip,
     PayType,
     Role,
@@ -53,12 +54,14 @@ from nexum.models.types import utcnow
 from nexum.services import (
     audit,
     auth,
+    bookkeeping,
     company,
     dashboard,
     ical,
     mailer,
     notifications,
     payroll,
+    payslips,
     people,
     reports,
     scheduling,
@@ -1011,6 +1014,74 @@ def _render_payslip(request: Request, db: Session, user: User, payslip: Payslip)
     )
 
 
+def _pdf_response(content: bytes, filename: str) -> Response:
+    return Response(
+        content,
+        media_type=payslips.PDF_MIME,
+        headers={"Content-Disposition": f'inline; filename="{filename}"'},
+    )
+
+
+@web_router.get("/payroll/{period_id}/export.se")
+def payroll_export_sie(db: DbSession, user: ManagerUser, period_id: int) -> Response:
+    period = payroll.get_period(db, period_id)
+    filename = f"payroll-{period.start_date}-{period.end_date}.se"
+    return Response(
+        bookkeeping.sie4(period, company.get_company(db)),
+        media_type="application/octet-stream",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@web_router.get("/payroll/{period_id}/journal.csv")
+def payroll_journal_csv(db: DbSession, user: ManagerUser, period_id: int) -> Response:
+    period = payroll.get_period(db, period_id)
+    entry = bookkeeping.journal(period, company.get_company(db))
+    filename = f"payroll-journal-{period.start_date}-{period.end_date}.csv"
+    return PlainTextResponse(
+        bookkeeping.journal_csv(entry),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@web_router.get("/payroll/{period_id}/journal", response_class=HTMLResponse)
+def payroll_journal(request: Request, db: DbSession, user: ManagerUser, period_id: int) -> Response:
+    period = payroll.get_period(db, period_id)
+    settings = company.get_company(db)
+    entry = None if period.status == PayPeriodStatus.OPEN else bookkeeping.journal(period, settings)
+    return render(
+        request,
+        "payroll_journal.html",
+        db=db,
+        user=user,
+        title=f"Bookkeeping journal {period.label}",
+        period=period,
+        journal=entry,
+        accounts=bookkeeping.accounts_for(settings),
+        account_labels=bookkeeping.ACCOUNT_LABELS,
+        rate=settings.employer_contribution_rate,
+    )
+
+
+@web_router.get("/payroll/{period_id}/payslips.pdf")
+def payroll_payslips_pdf(db: DbSession, user: ManagerUser, period_id: int) -> Response:
+    period = payroll.get_period(db, period_id)
+    filename = f"payslips-{period.start_date}-{period.end_date}.pdf"
+    return _pdf_response(payslips.period_pdf(period, company.get_company(db)), filename)
+
+
+@web_router.get("/payroll/{period_id}/payslips/{payslip_id}.pdf")
+def payroll_payslip_pdf(
+    db: DbSession, user: ManagerUser, period_id: int, payslip_id: int
+) -> Response:
+    slip = db.get(Payslip, payslip_id)
+    if slip is None or slip.pay_period_id != period_id:
+        raise NotFoundError("Payslip not found")
+    content = payslips.payslip_pdf(slip, company.get_company(db))
+    return _pdf_response(content, payslips.payslip_filename(slip))
+
+
 @web_router.get("/payroll/{period_id}/payslips/{payslip_id}", response_class=HTMLResponse)
 def payroll_payslip(
     request: Request, db: DbSession, user: ManagerUser, period_id: int, payslip_id: int
@@ -1036,6 +1107,9 @@ def payroll_action(
         if action == "pay":
             payroll.mark_paid(db, period, actor=user)
             return "Period marked as paid"
+        if action == "email":
+            result = payslips.email_payslips(db, period, company.get_company(db), actor=user)
+            return result.summary[0].upper() + result.summary[1:]
         raise NotFoundError("Unknown payroll action")
 
     return guarded(request, db, f"/payroll/{period_id}", work)
@@ -1511,6 +1585,8 @@ def settings_page(request: Request, db: DbSession, user: AdminUser) -> Response:
         title="Settings",
         c=row,
         timezones=COMMON_TIMEZONES,
+        accounts=bookkeeping.accounts_for(row),
+        account_labels=bookkeeping.ACCOUNT_LABELS,
     )
 
 
@@ -1547,6 +1623,11 @@ async def settings_save(request: Request, db: DbSession, user: AdminUser) -> Res
         }
         if text("smtp_password"):
             changes["smtp_password"] = text("smtp_password")
+        changes["org_number"] = text("org_number") or None
+        changes["employer_contribution_rate"] = text("employer_contribution_rate") or "31.42"
+        changes["bookkeeping_accounts"] = {
+            key: text(f"account_{key}") or "" for key in bookkeeping.DEFAULT_ACCOUNTS
+        }
         company.update_company(db, actor=user, **changes)
         return "Settings saved"
 
@@ -1795,6 +1876,18 @@ def me_pay(request: Request, db: DbSession, user: CurrentUser) -> Response:
             db, employee, payroll.payroll_rules(db).vacation_days_per_year, today()
         ),
     )
+
+
+@web_router.get("/me/pay/{payslip_id}.pdf")
+def me_payslip_pdf(request: Request, db: DbSession, user: CurrentUser, payslip_id: int) -> Response:
+    employee = _employee_or_notice(request, db, user)
+    if isinstance(employee, Response):
+        return employee
+    slip = db.get(Payslip, payslip_id)
+    if slip is None or slip.employee_id != employee.id:
+        raise NotFoundError("Payslip not found")
+    content = payslips.payslip_pdf(slip, company.get_company(db))
+    return _pdf_response(content, payslips.payslip_filename(slip))
 
 
 @web_router.get("/me/pay/{payslip_id}", response_class=HTMLResponse)

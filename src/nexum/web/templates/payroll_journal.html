@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>Bookkeeping journal · {{ period.label }} <span class="badge badge-{{ period.status.value }}">{{ period.status.value }}</span></h1>
+  <div class="row">
+    <a class="btn btn-sm" href="/payroll/{{ period.id }}">Back to period</a>
+    {% if journal %}
+    <a class="btn btn-sm" href="/payroll/{{ period.id }}/journal.csv">Journal CSV</a>
+    <a class="btn btn-sm btn-primary" href="/payroll/{{ period.id }}/export.se">Download SIE 4</a>
+    {% endif %}
+  </div>
+</div>
+{% if not journal %}
+<section class="card"><p class="muted">Close the period first. The journal books final payslips only.</p></section>
+{% else %}
+<section class="card">
+  <p class="muted">Booked on {{ journal.booked_on }} · gross wages per account and cost centre, the accrued wage liability and employer contributions at {{ rate }} %. Account numbers are set in <a href="/settings">Settings → Bookkeeping</a>.</p>
+  <table class="nums"><thead><tr><th>Account</th><th>Name</th><th>Cost centre</th><th class="num">Debit</th><th class="num">Credit</th><th>Text</th></tr></thead><tbody>
+  {% for line in journal.lines %}<tr><td>{{ line.account }}</td><td>{{ line.name }}</td><td>{{ line.cost_centre or '' }}</td><td class="num">{% if line.debit %}{{ line.debit|money }}{% endif %}</td><td class="num">{% if line.credit %}{{ line.credit|money }}{% endif %}</td><td class="muted">{{ line.text }}</td></tr>{% endfor %}
+  </tbody><tfoot><tr><th colspan="3">Total</th><th class="num">{{ journal.total_debit|money(period.currency) }}</th><th class="num">{{ journal.total_credit|money(period.currency) }}</th><th>{% if journal.balanced %}<span class="badge badge-paid">balanced</span>{% else %}<span class="badge badge-critical">not balanced</span>{% endif %}</th></tr></tfoot></table>
+</section>
+{% endif %}
+{% endblock %}

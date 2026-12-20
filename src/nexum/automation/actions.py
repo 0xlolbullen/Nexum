@@ -40,6 +40,7 @@ from nexum.services import (
     mailer,
     notifications,
     payroll,
+    payslips,
     people,
     reports,
     scheduling,
@@ -932,3 +933,37 @@ __all__ = [
     "run_action",
     "validate_actions",
 ]
+
+
+@action(
+    "email_payslips",
+    "E-mail every payslip of a closed period as a PDF to its employee; skips ones already sent.",
+    {"period_id": "int (optional; default: the event's period or the latest closed period)"},
+)
+def email_payslips(ctx: RunContext, **params: Any) -> ActionResult:
+    settings = get_company(ctx.session)
+    if not settings.email_configured:
+        return ActionResult("e-mail is not configured; skipped")
+    period_id = params.get("period_id") or ctx.data.get("period_id")
+    if period_id is None and ctx.event is not None:
+        period_id = ctx.event.payload.get("period_id")
+    period: PayPeriod | None = None
+    if isinstance(period_id, int):
+        period = ctx.session.get(PayPeriod, period_id)
+    if period is None:
+        stmt = (
+            select(PayPeriod)
+            .where(PayPeriod.status != PayPeriodStatus.OPEN)
+            .order_by(PayPeriod.end_date.desc())
+            .limit(1)
+        )
+        period = ctx.session.scalar(stmt)
+    if period is None:
+        return ActionResult("no closed pay period found")
+    try:
+        result = payslips.email_payslips(ctx.session, period, settings)
+    except NexumError as exc:
+        return ActionResult(str(exc))
+    return ActionResult(
+        f"{period.label}: {result.summary}", count=result.sent, work_done=result.sent > 0
+    )

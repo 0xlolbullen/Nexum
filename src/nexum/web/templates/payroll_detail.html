@@ -5,10 +5,13 @@
   <div class="row">
     <a class="btn btn-sm" href="/payroll">All periods</a>
     <a class="btn btn-sm" href="/payroll/{{ period.id }}/export.csv">Export CSV</a>
+    {% if payslips %}<a class="btn btn-sm" href="/payroll/{{ period.id }}/payslips.pdf">All payslips (PDF)</a>{% endif %}
+    {% if period.status.value != 'open' %}<a class="btn btn-sm" href="/payroll/{{ period.id }}/journal">Bookkeeping</a>{% endif %}
     {% if current_user.has_role(Role.ADMIN) %}
       {% if period.status.value != 'paid' %}<form method="post" action="/payroll/{{ period.id }}/compute">{{ csrf_input }}<button class="btn btn-sm">Recompute</button></form>{% endif %}
       {% if period.status.value == 'open' %}<form method="post" action="/payroll/{{ period.id }}/close" data-confirm="Close this period? Payslips become final.">{{ csrf_input }}<button class="btn btn-sm btn-primary">Close period</button></form>{% endif %}
       {% if period.status.value == 'closed' %}<form method="post" action="/payroll/{{ period.id }}/pay">{{ csrf_input }}<button class="btn btn-sm btn-primary">Mark as paid</button></form>{% endif %}
+      {% if period.status.value != 'open' and payslips %}<form method="post" action="/payroll/{{ period.id }}/email" data-confirm="E-mail every payslip in this period as a PDF to the employee's address? Payslips already sent are skipped.">{{ csrf_input }}<button class="btn btn-sm">E-mail payslips</button></form>{% endif %}
     {% endif %}
   </div>
 </div>
@@ -22,7 +25,7 @@
   <table><thead><tr><th>Employee</th><th>Regular h</th><th>Overtime h</th><th>Premium h</th><th>Base</th><th>Overtime</th><th>Premiums</th><th>Adjustments</th><th>Gross</th><th></th></tr></thead><tbody>
   {% for s in payslips %}
     <tr><td>{{ s.employee.full_name }}<br><small class="muted">{{ s.details.get('pay_type', '') }}</small></td><td>{{ s.regular_hours }}</td><td>{{ s.overtime_hours }}</td><td>{{ s.premium_hours }}</td><td>{{ s.base_amount|money }}</td><td>{{ s.overtime_amount|money }}</td><td>{{ s.premium_amount|money }}</td><td>{{ s.adjustments_amount|money }}</td><td><strong>{{ s.gross_amount|money(s.currency) }}</strong></td>
-    <td class="row tight"><a class="btn btn-xs" href="/payroll/{{ period.id }}/payslips/{{ s.id }}">payslip</a><details><summary>details</summary><pre class="json">{{ s.details|pretty_json }}</pre></details></td></tr>
+    <td class="row tight"><a class="btn btn-xs" href="/payroll/{{ period.id }}/payslips/{{ s.id }}">payslip</a><a class="btn btn-xs" href="/payroll/{{ period.id }}/payslips/{{ s.id }}.pdf">PDF</a>{% if s.emailed_at %}<small class="muted" title="{{ s.emailed_at|dt }}">e-mailed</small>{% endif %}<details><summary>details</summary><pre class="json">{{ s.details|pretty_json }}</pre></details></td></tr>
   {% else %}<tr><td colspan="10" class="muted">No payslips yet — press Recompute.</td></tr>{% endfor %}
   </tbody></table>
 </section>

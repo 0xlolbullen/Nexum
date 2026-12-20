@@ -10,6 +10,13 @@
 - Dashboard tile for this month's labour cost against budget.
 - Tests pin the clock (`nexum.models.types.freeze_time`) so the suite does not depend on the real date.
 
+### Payroll documents and bookkeeping
+- Payslips as PDF: per payslip, per period (one page each) and for employees on *My pay*; a dependency-free PDF writer (`nexum.services.pdf`).
+- Payslips by e-mail: `POST /payroll/{id}/email`, `POST /api/v1/payroll/periods/{id}/email`, the `email_payslips` action and the opt-in `payslip-emails` recipe (fires on `pay_period.closed`). Each payslip remembers when it was sent, so re-runs only send what is missing.
+- Bookkeeping journal per closed period (wages per account and cost centre, accrued wages, employer contributions) with SIE 4 and CSV downloads: `/payroll/{id}/journal`, `/api/v1/payroll/periods/{id}/export.se`, `.../journal`.
+- Settings → Bookkeeping: organisation number, employer contribution rate and BAS account numbers (migration 0003).
+- E-mail attachments in the mailer; recipes can ship disabled (`"enabled": false`).
+
 ## 0.2.0 - 2026-09-07
 
 Databases created by 0.1.0 have no migration history; recreate them (`nexum init-db --drop`)
