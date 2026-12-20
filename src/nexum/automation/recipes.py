@@ -349,6 +349,16 @@ RECIPES: list[dict[str, Any]] = [
         "estimated_minutes_saved": 10,
     },
     {
+        "key": "weekly-insight-digest",
+        "name": "E-mail managers the weekly insight digest",
+        "description": "Every Monday: labour cost vs budget, overtime and absence trends and the coverage gaps for the coming week. Needs SMTP in settings.",
+        "trigger_type": TriggerType.SCHEDULE,
+        "trigger_config": {"kind": "weekly", "weekday": 0, "at": "07:30"},
+        "conditions": [],
+        "actions": [{"type": "email_report", "params": {"role": "manager", "months": 3}}],
+        "estimated_minutes_saved": 20,
+    },
+    {
         "key": "welcome-new-employee",
         "name": "Welcome new employees and start onboarding",
         "trigger_type": TriggerType.EVENT,

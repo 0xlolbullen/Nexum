@@ -18,6 +18,7 @@
       <a href="/approvals" class="{{ 'active' if request.url.path.startswith('/approvals') }}">Approvals</a>
       <a href="/payroll" class="{{ 'active' if request.url.path.startswith('/payroll') }}">Payroll</a>
       <a href="/automations" class="{{ 'active' if request.url.path.startswith('/automations') }}">Automations</a>
+      <a href="/reports" class="{{ 'active' if request.url.path.startswith('/reports') }}">Reports</a>
       {% if current_user.has_role(Role.ADMIN) %}<a href="/settings" class="{{ 'active' if request.url.path.startswith('/settings') }}">Settings</a>{% endif %}
     {% endif %}
     {% if current_user.employee %}

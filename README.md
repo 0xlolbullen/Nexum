@@ -8,7 +8,8 @@ their schedules and pay, and an automation engine does the coordination work in 
 - **Time & attendance** — clock in/out, manual entries, manager approval, automatic chasing of missing entries, no-show and forgotten clock-out detection.
 - **Payroll** — monthly or bi-weekly periods, weekly overtime, evening/night/weekend/holiday premiums, rounding and break rules, unpaid-leave deductions, vacation balance, printable payslips, CSV export.
 - **Employee self-service** — my shifts (with an iCal feed), my pay, my time, my requests, my availability, notifications by e-mail if wanted.
-- **Automation** — rules made of *trigger → conditions → actions*, 29 built-in recipes, a rule editor with dry runs, e-mail and Slack/Teams delivery, run history and an effectiveness report.
+- **Insights** — labour cost vs budget per department and month (estimates until payroll closes), overtime and premium trends, absence rates, a coverage heatmap for the coming days, CSV exports and a weekly digest e-mail.
+- **Automation** — rules made of *trigger → conditions → actions*, 25 built-in recipes, a rule editor with dry runs, e-mail and Slack/Teams delivery, run history and an effectiveness report.
 - **Operations** — company settings (time zone, currency, payroll rules, SMTP), migrations, CSRF and security headers, login rate limiting, password reset, GDPR export and anonymisation, first-run setup wizard.
 
 Everything is served by one Python process (FastAPI) with a server-rendered UI, a JSON API
@@ -25,6 +26,10 @@ Everything is served by one Python process (FastAPI) with a server-rendered UI, 
 | Automation report | My shifts (claims and hand-overs) |
 |---|---|
 | ![Automation report](docs/screenshots/automation-report.png) | ![My shifts](docs/screenshots/me-shifts.png) |
+
+| Reports (labour cost, trends, coverage) | |
+|---|---|
+| ![Reports](docs/screenshots/reports.png) | |
 
 More in [`docs/screenshots`](docs/screenshots): settings, payroll period, approvals, pay page, availability.
 

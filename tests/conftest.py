@@ -25,6 +25,7 @@ from nexum.automation.recipes import install_recipes
 from nexum.config import reset_settings_cache
 from nexum.db import configure_engine, init_db, session_factory
 from nexum.models import Department, Employee, EmploymentType, PayType, Role, User
+from nexum.models.types import freeze_time
 from nexum.services import company as company_service
 from nexum.services import mailer, people, scheduling
 from nexum.services.calendar import set_timezone
@@ -58,7 +59,9 @@ def fresh_db() -> Iterator[None]:
     set_timezone("UTC")
     mailer.set_transport(None)
     login_limiter.clear()
+    freeze_time(NOW)
     yield
+    freeze_time(None)
     clear_dispatchers()
     set_engine(None)
     set_timezone("UTC")

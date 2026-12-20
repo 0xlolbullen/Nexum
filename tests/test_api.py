@@ -1,6 +1,9 @@
+from datetime import timedelta
+
 from fastapi.testclient import TestClient
 
-from tests.conftest import PASSWORD, Company, login
+from nexum.models.types import freeze_time
+from tests.conftest import NOW, PASSWORD, Company, login
 
 WEEK = {"start": "2026-09-07T00:00:00Z", "end": "2026-09-14T00:00:00Z"}
 
@@ -203,6 +206,7 @@ def test_time_off_and_time_entries(client: TestClient, company: Company) -> None
     r = client.post("/api/v1/time/clock-in", json={})
     assert r.status_code == 201
     assert client.post("/api/v1/time/clock-in", json={}).status_code == 409
+    freeze_time(NOW + timedelta(hours=8))
     assert (
         client.post("/api/v1/time/clock-out", json={"break_minutes": 15}).json()["status"]
         == "submitted"

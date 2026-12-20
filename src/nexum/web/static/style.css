@@ -72,3 +72,17 @@ details.run { border-bottom: 1px solid var(--line); padding: 6px 0; } details.ru
 .payslip .num { text-align: right; } .payslip tfoot th { font-size: 15px; } .small { font-size: 12px; }
 .bar { background: #eef1f6; border-radius: 4px; height: 8px; width: 120px; overflow: hidden; } .bar-fill { background: var(--accent); height: 100%; }
 .login-box.wide { max-width: 560px; } .who { color: var(--ink); }
+
+/* reports */
+.filters label { flex: none; } .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.chart-wrap { overflow-x: auto; } .chart { display: block; max-width: 100%; height: auto; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); } .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; } .gap-swatch { background: #fff; outline: 2px solid #fbb315; outline-offset: -2px; }
+table.nums td { font-variant-numeric: tabular-nums; }
+.meter-list { display: flex; flex-direction: column; gap: 10px; } .meter-row { display: grid; grid-template-columns: 1fr 160px 1fr auto; gap: 10px; align-items: center; }
+.meter { background: #eef1f6; border-radius: 4px; height: 8px; overflow: hidden; } .meter-fill { height: 100%; background: #257de0; } .meter-fill.over { background: #dc3c3d; }
+.meter-figure { font-variant-numeric: tabular-nums; } .meter-form input { width: 120px; } .badge-critical { background: #fdecec; color: #dc3c3d; }
+@media (max-width: 900px) { .meter-row { grid-template-columns: 1fr 1fr; } }
+.heat-wrap { overflow-x: auto; } table.heat { border-collapse: separate; border-spacing: 2px; } table.heat th { font-size: 10px; padding: 2px 3px; text-align: center; white-space: nowrap; }
+table.heat th:first-child { text-align: left; } table.heat td { border: 0; padding: 0; } table.heat td.heat-cell { width: 26px; height: 26px; min-width: 26px; text-align: center; font-size: 11px; font-weight: 600; color: #0b0b0b; border-radius: 3px; }
+table.heat td.heat-cell.gap { outline: 2px solid #fbb315; outline-offset: -2px; } table.heat td.num { padding: 0 8px; font-variant-numeric: tabular-nums; } table.heat td.num.over { color: #dc3c3d; font-weight: 600; }

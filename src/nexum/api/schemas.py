@@ -76,6 +76,14 @@ class DepartmentOut(ORMModel):
     name: str
     cost_center: str | None
     manager_id: int | None
+    monthly_budget: Decimal | None = None
+
+
+class DepartmentPatch(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    cost_center: str | None = None
+    monthly_budget: Decimal | None = None
+    clear_budget: bool = False
 
 
 class EmployeeIn(BaseModel):

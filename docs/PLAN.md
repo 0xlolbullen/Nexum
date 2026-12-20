@@ -18,13 +18,13 @@ The table shows what exists today; the roadmap in section 4 lists what is still 
 | Area | Status | Notes |
 |---|---|---|
 | Domain model | done | users/roles, company settings, departments, employees with skills and availability, shifts + templates, shift requests, time entries, time off, pay periods/payslips, automation rules/runs, notifications, audit log, reset tokens |
-| Services | done | scheduling (templates, conflicts, availability, skills, auto-assign, publish, claims/drops/hand-overs), time tracking (breaks, rounding), payroll (weekly overtime, premiums, holidays, bi-weekly, vacation balance, exports), dashboards and reports |
-| Automation engine | done | schedule/event/manual triggers in company time, safe condition language, 23 actions, retries, dry runs, run history, hours-saved accounting, 29 built-in recipes |
+| Services | done | scheduling (templates, conflicts, availability, skills, auto-assign, publish, claims/drops/hand-overs), time tracking (breaks, rounding), payroll (weekly overtime, premiums, holidays, bi-weekly, vacation balance, exports), dashboards, insight reports (labour cost vs budget, trends, absence, coverage) |
+| Automation engine | done | schedule/event/manual triggers in company time, safe condition language, 24 actions, retries, dry runs, run history, hours-saved accounting, 25 built-in recipes |
 | Delivery | done | in-app, e-mail (SMTP, per-user opt-out), Slack/Teams incoming webhooks, generic webhook |
 | JSON API | done | `/api/v1`, session auth, RBAC, OpenAPI at `/api/docs` |
-| Web UI | done | setup wizard, dashboard, employees (edit, export, anonymise), schedule grid, templates, approvals (time off, timesheets, shift requests), payroll with payslips and CSV, automations with editor/report, settings, employee self-service (shifts, availability, time, pay, requests) |
+| Web UI | done | setup wizard, dashboard, employees (edit, export, anonymise), schedule grid, templates, approvals (time off, timesheets, shift requests), payroll with payslips and CSV, automations with editor/report, reports (charts, heatmap, CSV, budgets), settings, employee self-service (shifts, availability, time, pay, requests) |
 | Operations | done | company time zone, migrations (`nexum db`), CSRF, security headers, rate-limited login, password reset, request ids, `/healthz` |
-| Quality gates | done | ruff, mypy strict, ~140 tests at ~95% coverage on SQLite and PostgreSQL, CI (lint, types, tests, migrations check, seed smoke, Docker build, PostgreSQL job) |
+| Quality gates | done | ruff, mypy strict, ~150 tests at ~95% coverage on SQLite and PostgreSQL, CI (lint, types, tests, migrations check, seed smoke, Docker build, PostgreSQL job) |
 
 Try it:
 
@@ -139,10 +139,10 @@ and a pilot customer contact. Each milestone ends with a demo and a tagged relea
 |---|---|---|---|
 | M0 | Foundation | done | v0.1.0: green CI, seedable demo, all modules present |
 | M1 | Operate safely | done (0.2.0) | migrations, Postgres in CI, company time zone; still open: backup runbook, CSV employee import |
-| M2 | Scheduling v1 | done (0.2.0) | availability, claims/drops/hand-overs, skills, iCal feed, print view; still open: coverage view |
+| M2 | Scheduling v1 | done (0.3.0) | availability, claims/drops/hand-overs, skills, iCal feed, print view, coverage heatmap |
 | M3 | Time & payroll v1 | mostly done (0.2.0) | premiums, holidays, rounding, bi-weekly, vacation balance, printable payslips, CSV; still open: payslip PDF/e-mail, SIE/Fortnox exports, reconciliation view |
 | M4 | Automation v1 | mostly done (0.2.0) | e-mail + chat + webhook, structured trigger editor, retries, dry runs, report, 14 new recipes; still open: condition/action builder without JSON, digest mode, per-department scoping |
-| M5 | Insight | 2 | trends, budgets, coverage heatmap, exports, `v0.6.0` |
+| M5 | Insight | mostly done (0.3.0) | labour cost vs budget per department, overtime/premium and absence trends, coverage heatmap, CSV exports, weekly digest e-mail; still open: saved views, Excel export, headcount changes |
 | M6 | Security & compliance | mostly done (0.2.0) | password reset, CSRF, rate limits, security headers, GDPR export/anonymise; still open: OIDC, retention job, external review |
 | M7 | Launch | 1–2 | setup wizard done; still open: docs site, monitoring, load test, pilot sign-off, `v1.0.0` |
 
@@ -194,8 +194,8 @@ Goal: a non-technical admin builds a rule in under two minutes and trusts it.
 
 ### M5 · Insight (2 weeks)
 
-- Labour cost vs budget per department and month; overtime and absence trends; coverage heatmap; headcount changes.
-- Saved views and CSV/Excel export; scheduled report e-mail via the automation engine.
+- ~~Labour cost vs budget per department and month; overtime and absence trends; coverage heatmap~~ (0.3.0: `/reports`, department budgets, `email_report` action and the `weekly-insight-digest` recipe); headcount changes still open.
+- ~~CSV export; scheduled report e-mail via the automation engine~~ (0.3.0); saved views and Excel export still open.
 
 ### M6 · Security & compliance (2 weeks)
 
@@ -252,13 +252,13 @@ has an acceptance criterion so it can be copied straight into a GitHub issue.
 16. Retention job as an automation recipe (GDPR export/erase is done).
 17. CSV import/export for employees, departments, shifts.
 18. ~~iCal feed and printable schedule.~~ Done in 0.2.0.
-19. Dashboard trends (labour cost vs budget, overtime, absence).
+19. ~~Dashboard trends (labour cost vs budget, overtime, absence).~~ Done in 0.3.0 (`/reports`, `/api/v1/reports/*`).
 20. ~~Onboarding wizard and user/admin docs site.~~ Done in 0.2.0 (OIDC and the docs site remain).
 
 **P2**
 
 21. Effectiveness report with response times and acknowledgement rates.
-22. Coverage heatmap and understaffing forecast recipe.
+22. ~~Coverage heatmap and understaffing forecast recipe.~~ Done in 0.3.0.
 23. Cron-expression schedules and per-rule time zone.
 24. PWA wrapper for the employee pages; push notifications.
 25. Multi-company tenancy (tenant id on every table, per-tenant settings).

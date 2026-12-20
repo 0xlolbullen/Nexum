@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from nexum.db import Base
+from nexum.models.types import Money
 
 if TYPE_CHECKING:
     from nexum.models.people import Employee
@@ -20,6 +22,7 @@ class Department(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(120), unique=True)
     cost_center: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    monthly_budget: Mapped[Decimal | None] = mapped_column(Money(), nullable=True)
     manager_id: Mapped[int | None] = mapped_column(
         ForeignKey(
             "employees.id", ondelete="SET NULL", use_alter=True, name="fk_department_manager"

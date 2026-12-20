@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>Reports</h1>
+  <form method="get" action="/reports" class="row filters">
+    <label>Months <select name="months" data-autosubmit>{% for n in [3, 6, 12] %}<option value="{{ n }}" {{ 'selected' if months == n }}>{{ n }}</option>{% endfor %}</select></label>
+    <label>Coverage days <select name="days" data-autosubmit>{% for n in [7, 14] %}<option value="{{ n }}" {{ 'selected' if days == n }}>{{ n }}</option>{% endfor %}</select></label>
+    <label>Coverage department <select name="department_id" data-autosubmit><option value="">All</option>{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if d.id == department_id }}>{{ d.name }}</option>{% endfor %}</select></label>
+    <noscript><button class="btn btn-sm">Apply</button></noscript>
+  </form>
+</div>
+
+<section class="tiles">
+  <div class="tile"><span class="label">Labour cost {{ month_label(cost.current_month) }}</span><span class="value">{{ cost.current_cost|money(currency) }}</span><span class="sub">{% if previous_total %}{{ month_label(previous_total.month) }}: {{ previous_total.gross|money }}{% endif %}{% if current_total.estimated %} · estimate{% endif %}</span></div>
+  <div class="tile {{ 'warn' if cost.budget_total and cost.current_cost > cost.budget_total }}"><span class="label">Budget used</span>
+    {% if cost.budget_total %}<span class="value">{{ '%.0f'|format(100 * cost.current_cost / cost.budget_total) }}%</span><span class="sub">of {{ cost.budget_total|money(currency) }} across budgeted departments</span>
+    {% else %}<span class="value">—</span><span class="sub">set a budget per department below</span>{% endif %}
+  </div>
+  <div class="tile"><span class="label">Overtime this month</span><span class="value">{{ current_total.overtime_hours }} h</span><span class="sub">{% if previous_total %}{{ previous_total.overtime_hours }} h last month · {% endif %}{{ current_total.premium_hours }} h premium time</span></div>
+  <div class="tile"><span class="label">Absence rate {{ month_label(absence[-1].month) }}</span><span class="value">{{ '%.1f'|format(100 * absence[-1].absence_rate) }}%</span><span class="sub">{{ absence[-1].total_days }} leave days · sick {{ '%.1f'|format(100 * absence[-1].sick_rate) }}%</span></div>
+  <div class="tile {{ 'warn' if cover.total_gap_hours }}"><span class="label">Coverage gaps, next {{ days }} days</span><span class="value">{{ cover.total_gap_hours }} h</span><span class="sub">staff-hours below the templates</span></div>
+</section>
+
+<section class="card">
+  <div class="chart-head"><h2>Labour cost by month</h2>{{ cost_legend }}</div>
+  <div class="chart-wrap">{{ cost_chart }}</div>
+  <details><summary>Table view</summary>
+    <table class="nums"><thead><tr><th>Month</th>{% for s in dept_series %}<th>{{ s.name }}</th>{% endfor %}<th>Total</th><th>Headcount</th></tr></thead><tbody>
+    {% for month in cost.months %}{% set outer = loop %}<tr><td>{{ month_label(month) }}{% if cost.totals[month].estimated %} <span class="badge badge-muted" title="No closed payroll for this month; computed from schedules and time entries">estimate</span>{% endif %}</td>
+      {% for s in dept_series %}<td>{{ s.values[outer.index0]|money }}</td>{% endfor %}
+      <td><strong>{{ cost.totals[month].gross|money }}</strong></td><td>{{ cost.totals[month].headcount }}</td></tr>{% endfor %}
+    </tbody></table>
+    <p class="muted small"><a href="/api/v1/reports/labour-cost.csv?months={{ months }}">Download CSV</a></p>
+  </details>
+</section>
+
+<div class="columns">
+  <section class="card" id="budgets">
+    <h2>Cost vs budget · {{ month_label(cost.current_month) }}</h2>
+    <div class="meter-list">
+    {% for row in cost.rows %}
+      <div class="meter-row">
+        <div class="meter-name">{{ row.name }}{% if row.over %} <span class="badge badge-critical">⚠ over budget</span>{% endif %}</div>
+        <div class="meter"><div class="meter-fill {{ 'over' if row.over }}" style="width: {{ ([row.ratio, 1.0]|min * 100)|round|int if row.ratio is not none else 0 }}%"></div></div>
+        <div class="meter-figure">{{ row.cost|money }}{% if row.budget is not none %} <span class="muted">of {{ row.budget|money }}</span>{% else %}<span class="muted"> · no budget</span>{% endif %}</div>
+        {% if current_user.has_role(Role.ADMIN) and row.department_id %}
+        <form method="post" action="/departments/{{ row.department_id }}/budget" class="row tight meter-form">{{ csrf_input }}
+          <input name="monthly_budget" value="{{ row.budget if row.budget is not none else '' }}" placeholder="monthly budget" inputmode="decimal">
+          <button class="btn btn-xs">Save</button>
+        </form>
+        {% else %}<span></span>{% endif %}
+      </div>
+    {% else %}<p class="muted">No departments yet.</p>{% endfor %}
+    </div>
+  </section>
+  <section class="card">
+    <h2>Overtime and premium hours</h2>
+    <div class="chart-wrap">{{ hours_chart }}</div>
+    <details><summary>Table view</summary>
+      <table class="nums"><thead><tr><th>Month</th><th>Regular h</th><th>Overtime h</th><th>Premium h</th><th>Overtime pay</th><th>Premium pay</th></tr></thead><tbody>
+      {% for month in cost.months %}{% set t = cost.totals[month] %}<tr><td>{{ month_label(month) }}</td><td>{{ t.regular_hours }}</td><td>{{ t.overtime_hours }}</td><td>{{ t.premium_hours }}</td><td>{{ t.overtime_amount|money }}</td><td>{{ t.premium_amount|money }}</td></tr>{% endfor %}
+      </tbody></table>
+    </details>
+  </section>
+</div>
+
+<section class="card">
+  <div class="chart-head"><h2>Absence</h2>{{ absence_legend }}</div>
+  {% if absence_kinds %}<div class="chart-wrap">{{ absence_chart }}</div>{% else %}<p class="muted">No approved leave in this range.</p>{% endif %}
+  <details><summary>Table view</summary>
+    <table class="nums"><thead><tr><th>Month</th><th>Headcount</th><th>Workdays</th>{% for k in absence_kinds %}<th>{{ absence_labels[k] }}</th>{% endfor %}<th>Total days</th><th>Absence rate</th><th>Sick rate</th></tr></thead><tbody>
+    {% for row in absence %}<tr><td>{{ month_label(row.month) }}</td><td>{{ row.headcount }}</td><td>{{ row.workdays }}</td>{% for k in absence_kinds %}<td>{{ row.days_by_kind[k] }}</td>{% endfor %}<td>{{ row.total_days }}</td><td>{{ '%.1f'|format(100 * row.absence_rate) }}%</td><td>{{ '%.1f'|format(100 * row.sick_rate) }}%</td></tr>{% endfor %}
+    </tbody></table>
+    <p class="muted small"><a href="/api/v1/reports/absence.csv?months={{ months }}">Download CSV</a></p>
+  </details>
+</section>
+
+<section class="card">
+  <div class="chart-head"><h2>Coverage heatmap · next {{ days }} days{% if department_id %}{% for d in departments if d.id == department_id %} · {{ d.name }}{% endfor %}{% endif %}</h2>
+    <div class="legend">{% for level, color in heat_scale %}<span class="legend-item"><span class="swatch" style="background: {{ color }}"></span>{{ level }}</span>{% endfor %}<span class="legend-item"><span class="swatch gap-swatch"></span>below template</span></div>
+  </div>
+  <p class="muted">Staff on shift per hour (company time). Outlined cells have fewer people than the templates require; the number shows the shortfall.</p>
+  <div class="heat-wrap">
+    <table class="heat">
+      <thead><tr><th>Day</th>{% for h in cover.hours %}<th>{{ '%02d'|format(h) }}</th>{% endfor %}<th>Staffed</th><th>Required</th></tr></thead>
+      <tbody>
+      {% for row in heat_rows %}
+        <tr><th>{{ row.day.strftime('%a %d %b') }}</th>
+        {% for c in row.cells %}<td class="heat-cell {{ 'gap' if c.gap }}" style="background: {{ c.color }}" title="{{ row.day.strftime('%a %d %b') }} {{ '%02d'|format(c.hour) }}:00 · {{ c.staffed }} staffed / {{ c.required }} required">{% if c.gap %}-{{ c.gap }}{% endif %}</td>{% endfor %}
+        <td class="num">{{ row.totals.staffed }}</td><td class="num {{ 'over' if row.totals.gap }}">{{ row.totals.required }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

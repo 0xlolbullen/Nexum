@@ -10,6 +10,8 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from nexum.models.types import utcnow
+
 _TZ: tzinfo = UTC
 _TZ_NAME = "UTC"
 
@@ -40,11 +42,11 @@ def timezone_name() -> str:
 
 
 def now_utc() -> datetime:
-    return datetime.now(UTC)
+    return utcnow()
 
 
 def now_local() -> datetime:
-    return datetime.now(_TZ)
+    return utcnow().astimezone(_TZ)
 
 
 def today() -> date:

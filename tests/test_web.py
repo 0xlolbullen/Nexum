@@ -1,8 +1,10 @@
 import re
+from datetime import timedelta
 
 from fastapi.testclient import TestClient
 
-from tests.conftest import PASSWORD, Company, post
+from nexum.models.types import freeze_time
+from tests.conftest import NOW, PASSWORD, Company, post
 
 
 def web_login(client: TestClient, email: str) -> None:
@@ -297,6 +299,7 @@ def test_employee_self_service(client: TestClient, recipes: None, company: Compa
     assert "Clocked in" in html and "Clock out" in html
     assert post(client, "/me/clock-in").status_code == 303
     assert "already clocked in" in page(client, "/me")
+    freeze_time(NOW + timedelta(hours=8))
     assert post(client, "/me/clock-out", data={"break_minutes": "0"}).status_code == 303
     assert "submitted for approval" in page(client, "/me")
     assert post(client, "/me/clock-out", data={"break_minutes": "0"}).status_code == 303

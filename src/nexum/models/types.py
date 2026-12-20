@@ -11,9 +11,20 @@ from sqlalchemy import BigInteger, DateTime, Enum
 from sqlalchemy.engine import Dialect
 from sqlalchemy.types import TypeDecorator
 
+_FROZEN_NOW: datetime | None = None
+
 
 def utcnow() -> datetime:
+    """Current time in UTC. Tests pin it with :func:`freeze_time`."""
+    if _FROZEN_NOW is not None:
+        return _FROZEN_NOW
     return datetime.now(UTC)
+
+
+def freeze_time(value: datetime | None) -> None:
+    """Pin ``utcnow()`` (and everything derived from it) to ``value``; ``None`` releases it."""
+    global _FROZEN_NOW
+    _FROZEN_NOW = value.astimezone(UTC) if value is not None else None
 
 
 def as_utc(value: datetime) -> datetime:

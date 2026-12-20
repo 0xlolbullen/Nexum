@@ -11,7 +11,7 @@ from nexum.errors import ConflictError, ValidationError
 from nexum.models import AvailabilityKind, ShiftRequestKind, ShiftRequestStatus, ShiftStatus
 from nexum.services import ical, people, scheduling
 from nexum.services.events import commit_and_dispatch
-from tests.conftest import MONDAY, Company, FakeClock, login, post
+from tests.conftest import MONDAY, NOW, Company, FakeClock, login, post
 
 
 def at(day_offset: int, hour: int, minutes: int = 0) -> datetime:
@@ -217,7 +217,7 @@ def test_ical_feed(session: Session, company: Company, client) -> None:
     open_shift(
         session,
         company,
-        datetime.now(UTC) + timedelta(days=2),
+        NOW + timedelta(days=2),
         8,
         employee=company.eva,
         role_label="Lead",
@@ -225,7 +225,7 @@ def test_ical_feed(session: Session, company: Company, client) -> None:
     open_shift(
         session,
         company,
-        datetime.now(UTC) + timedelta(days=3),
+        NOW + timedelta(days=3),
         8,
         employee=company.eva,
         status=ShiftStatus.DRAFT,

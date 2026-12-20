@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Insights
+- `/reports`: labour cost per department and month against a monthly budget (payslips when the period is computed, live estimates otherwise), overtime and premium hours trend, absence and sick-leave rates, and a coverage heatmap (staffed vs template headcount per hour) for the coming days. Filters by months, days and department.
+- Department budgets: `monthly_budget` on departments (migration 0002), editable on the reports page and with `PATCH /api/v1/departments/{id}`.
+- JSON and CSV endpoints: `/api/v1/reports/labour-cost[.csv]`, `/api/v1/reports/absence[.csv]`, `/api/v1/reports/coverage`.
+- `email_report` action and the `weekly-insight-digest` recipe send managers a plain-text digest every Monday.
+- Dashboard tile for this month's labour cost against budget.
+- Tests pin the clock (`nexum.models.types.freeze_time`) so the suite does not depend on the real date.
+
 ## 0.2.0 - 2026-09-07
 
 Databases created by 0.1.0 have no migration history; recreate them (`nexum init-db --drop`)

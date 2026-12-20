@@ -36,7 +36,15 @@ from nexum.models import (
     TimeOffStatus,
     User,
 )
-from nexum.services import mailer, notifications, payroll, people, scheduling, time_tracking
+from nexum.services import (
+    mailer,
+    notifications,
+    payroll,
+    people,
+    reports,
+    scheduling,
+    time_tracking,
+)
 from nexum.services.calendar import (
     day_window,
     iter_days,
@@ -736,6 +744,45 @@ def contract_end_reminders(ctx: RunContext, **params: Any) -> ActionResult:
         reminded += 1
     return ActionResult(
         f"reminded about {reminded} ending contract(s)", count=reminded, work_done=reminded > 0
+    )
+
+
+@action(
+    "email_report",
+    "E-mail the insight digest (labour cost vs budget, trends, absence, coverage gaps).",
+    {
+        "role": "admin|manager (default manager)",
+        "to": "extra addresses",
+        "months": "int (default 3)",
+    },
+)
+def email_report(ctx: RunContext, **params: Any) -> ActionResult:
+    settings = get_company(ctx.session)
+    if not settings.email_configured:
+        return ActionResult("e-mail is not configured; skipped")
+    mapping = ctx.as_mapping()
+    recipients = _recipients(
+        ctx, {"role": params.get("role", "manager"), "to": params.get("to")}, mapping
+    )
+    if not recipients:
+        return ActionResult("no recipients; nothing sent")
+    body = reports.text_digest(
+        ctx.session, months=int(params.get("months", 3)), as_of=local_date(ctx.now)
+    )
+    subject = f"[{settings.name}] Insight digest {local_date(ctx.now):%d %b %Y}"
+    for address in recipients:
+
+        def deliver(to: str = address) -> bool:
+            return mailer.send(settings, to, subject, body)
+
+        with_retries(
+            deliver,
+            attempts=ctx.settings.automation_retry_attempts,
+            backoff_seconds=ctx.settings.automation_retry_backoff_seconds,
+            log=ctx.say,
+        )
+    return ActionResult(
+        f"sent the digest to {len(recipients)} recipient(s)", count=len(recipients), work_done=True
     )
 
 

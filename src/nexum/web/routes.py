@@ -60,6 +60,7 @@ from nexum.services import (
     notifications,
     payroll,
     people,
+    reports,
     scheduling,
     time_tracking,
 )
@@ -72,7 +73,8 @@ from nexum.services.calendar import (
     week_window,
 )
 from nexum.services.events import EVENT_NAMES, commit_and_dispatch
-from nexum.web.templating import CSRF_KEY, flash, render
+from nexum.web import charts
+from nexum.web.templating import CSRF_KEY, flash, fmt_money, render
 
 
 async def verify_csrf(request: Request) -> None:
@@ -393,7 +395,9 @@ def logout(request: Request) -> Response:
 def dashboard_page(request: Request, db: DbSession, user: ManagerUser) -> Response:
     data = dashboard.admin_overview(db)
     departments = dashboard.department_summary(db)
+    cost = reports.labour_cost(db, months=2)
     db.commit()
+    previous = cost.totals[cost.months[0]].gross if len(cost.months) > 1 else None
     return render(
         request,
         "dashboard.html",
@@ -402,6 +406,8 @@ def dashboard_page(request: Request, db: DbSession, user: ManagerUser) -> Respon
         title="Dashboard",
         data=data,
         departments=departments,
+        cost=cost,
+        cost_previous=previous,
     )
 
 
@@ -1322,6 +1328,172 @@ def automation_delete(request: Request, db: DbSession, user: AdminUser, rule_id:
         return f"'{rule.name}' deleted"
 
     return guarded(request, db, "/automations", work)
+
+
+# --- admin: reports ------------------------------------------------------------------------------
+
+
+def _clamp(value: int | None, default: int, low: int, high: int) -> int:
+    if value is None:
+        return default
+    return max(low, min(high, value))
+
+
+ABSENCE_LABELS = {
+    "vacation": "Vacation",
+    "sick": "Sick",
+    "parental": "Parental",
+    "unpaid": "Unpaid",
+    "other": "Other",
+}
+
+
+def _money_label(value: float) -> str:
+    return fmt_money(value)
+
+
+def _hours_label(value: float) -> str:
+    return f"{value:g} h"
+
+
+def _count_label(value: float) -> str:
+    return f"{value:g}"
+
+
+@web_router.get("/reports", response_class=HTMLResponse)
+def reports_page(request: Request, db: DbSession, user: ManagerUser) -> Response:
+    months = _clamp(int_query(request, "months"), 6, 1, 24)
+    days = _clamp(int_query(request, "days"), 7, 1, 31)
+    department_id = int_query(request, "department_id")
+    cost = reports.labour_cost(db, months=months)
+    leave = reports.absence(db, months=months)
+    cover = reports.coverage(db, days=days, department_id=department_id)
+    rules = payroll.payroll_rules(db)
+    db.commit()
+
+    labels = [reports.month_label(m) for m in cost.months]
+    dept_series: list[charts.Series] = []
+    for index, dept in enumerate(cost.departments):
+        values = []
+        for month in cost.months:
+            cell = cost.cell(month, dept["id"])
+            values.append(float(cell.gross) if cell else 0.0)
+        dept_series.append(charts.Series(dept["name"], charts.slot_color(index), values))
+    unassigned = []
+    for month in cost.months:
+        cell = cost.cell(month, None)
+        unassigned.append(float(cell.gross) if cell else 0.0)
+    if any(unassigned):
+        dept_series.append(charts.Series("Unassigned", charts.OTHER, unassigned))
+    cost_chart = charts.stacked_bars(
+        labels, dept_series, fmt=_money_label, aria_label="Labour cost by month and department"
+    )
+    hours_chart = charts.line_chart(
+        labels,
+        [
+            charts.Series(
+                "Overtime",
+                charts.slot_color(0),
+                [float(cost.totals[m].overtime_hours) for m in cost.months],
+            ),
+            charts.Series(
+                "Premium",
+                charts.slot_color(1),
+                [float(cost.totals[m].premium_hours) for m in cost.months],
+            ),
+        ],
+        width=560,
+        height=240,
+        fmt=_hours_label,
+        aria_label="Overtime and premium hours by month",
+    )
+    absence_kinds = [k for k in ABSENCE_LABELS if any(r.days_by_kind[k] for r in leave)]
+    absence_series = [
+        charts.Series(
+            ABSENCE_LABELS[kind],
+            charts.slot_color(list(ABSENCE_LABELS).index(kind)),
+            [float(row.days_by_kind[kind]) for row in leave],
+        )
+        for kind in absence_kinds
+    ]
+    absence_chart = charts.stacked_bars(
+        labels, absence_series, fmt=_count_label, aria_label="Approved leave days by month"
+    )
+    heat_rows = []
+    for day in cover.days:
+        cells = []
+        for hour in cover.hours:
+            cell_c = cover.cell(day, hour)
+            cells.append(
+                {
+                    "hour": hour,
+                    "staffed": cell_c.staffed,
+                    "required": cell_c.required,
+                    "gap": cell_c.gap,
+                    "color": charts.sequential_color(cell_c.staffed, cover.max_staffed),
+                }
+            )
+        heat_rows.append({"day": day, "cells": cells, "totals": cover.day_totals(day)})
+    heat_scale = [
+        (level, charts.sequential_color(level, cover.max_staffed))
+        for level in range(cover.max_staffed + 1)
+    ]
+    current_total = cost.totals[cost.current_month]
+    previous_total = cost.totals[cost.months[-2]] if len(cost.months) > 1 else None
+    return render(
+        request,
+        "reports.html",
+        db=db,
+        user=user,
+        title="Reports",
+        months=months,
+        days=days,
+        department_id=department_id,
+        departments=people.list_departments(db),
+        currency=rules.currency,
+        cost=cost,
+        labels=labels,
+        dept_series=dept_series,
+        cost_chart=cost_chart,
+        cost_legend=charts.legend(dept_series),
+        hours_chart=hours_chart,
+        absence=leave,
+        absence_chart=absence_chart,
+        absence_legend=charts.legend(absence_series),
+        absence_kinds=absence_kinds,
+        absence_labels=ABSENCE_LABELS,
+        cover=cover,
+        heat_rows=heat_rows,
+        heat_scale=heat_scale,
+        current_total=current_total,
+        previous_total=previous_total,
+        month_label=reports.month_label,
+    )
+
+
+@web_router.post("/departments/{department_id}/budget")
+def department_budget(
+    request: Request,
+    db: DbSession,
+    user: AdminUser,
+    department_id: int,
+    monthly_budget: FormOptStr = None,
+    cost_center: FormOptStr = None,
+) -> Response:
+    def work() -> str:
+        department = people.get_department(db, department_id)
+        raw = (monthly_budget or "").strip()
+        people.update_department(
+            db,
+            department,
+            actor=user,
+            cost_center=cost_center,
+            monthly_budget=parse_decimal(raw, "Budget") if raw else None,
+            clear_budget=not raw,
+        )
+        return f"Budget for {department.name} {'cleared' if not raw else 'saved'}"
+
+    return guarded(request, db, "/reports#budgets", work)
 
 
 # --- admin: company settings ---------------------------------------------------------------------

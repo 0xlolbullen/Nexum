@@ -194,6 +194,9 @@ def seed(
             actor=admin,
         )
         ops.manager_id = manager.id
+        ops.monthly_budget = Decimal("190000")
+        support.monthly_budget = Decimal("95000")
+        warehouse.monthly_budget = Decimal("105000")
 
         hourly, monthly = PayType.HOURLY, PayType.MONTHLY
         full, part, casual = (

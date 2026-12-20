@@ -79,6 +79,41 @@ def list_departments(session: Session) -> list[Department]:
     return list(session.scalars(select(Department).order_by(Department.name)))
 
 
+def update_department(
+    session: Session,
+    department: Department,
+    *,
+    actor: User | None = None,
+    name: str | None = None,
+    cost_center: str | None = None,
+    monthly_budget: Decimal | None = None,
+    clear_budget: bool = False,
+) -> Department:
+    if name is not None and name.strip() and name.strip() != department.name:
+        clash = session.scalar(select(Department).where(Department.name == name.strip()))
+        if clash is not None:
+            raise ConflictError(f"Department '{name.strip()}' already exists")
+        department.name = name.strip()
+    if cost_center is not None:
+        department.cost_center = cost_center.strip() or None
+    if clear_budget:
+        department.monthly_budget = None
+    elif monthly_budget is not None:
+        if monthly_budget < 0:
+            raise ValidationError("Budget cannot be negative")
+        department.monthly_budget = monthly_budget.quantize(Decimal("0.01"))
+    session.flush()
+    audit.record(
+        session,
+        "department.updated",
+        "department",
+        department.id,
+        actor=actor,
+        budget=str(department.monthly_budget) if department.monthly_budget is not None else None,
+    )
+    return department
+
+
 def get_employee(session: Session, employee_id: int) -> Employee:
     employee = session.get(Employee, employee_id)
     if employee is None:
