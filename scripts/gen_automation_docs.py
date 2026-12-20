@@ -12,6 +12,7 @@ from pathlib import Path
 
 from nexum.automation import actions as actions_module
 from nexum.automation.recipes import RECIPES
+from nexum.models import TriggerType
 
 DOC = Path(__file__).resolve().parent.parent / "docs" / "AUTOMATION.md"
 WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -19,7 +20,7 @@ WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 def describe_trigger(recipe: dict) -> str:
     config = recipe["trigger_config"]
-    if str(recipe["trigger_type"]) in {"event", "TriggerType.EVENT"} or recipe["trigger_type"].value == "event":
+    if recipe["trigger_type"] == TriggerType.EVENT:
         return f"`{config['event']}`"
     kind = config["kind"]
     if kind == "interval":
@@ -29,7 +30,9 @@ def describe_trigger(recipe: dict) -> str:
     if kind == "daily":
         return f"daily at {config['at']} (company time)"
     if kind == "weekly":
-        return f"weekly on {WEEKDAYS[int(config.get('weekday', 0))]} at {config['at']} (company time)"
+        return (
+            f"weekly on {WEEKDAYS[int(config.get('weekday', 0))]} at {config['at']} (company time)"
+        )
     if kind == "monthly":
         return f"monthly on day {config.get('day', 1)} at {config['at']} (company time)"
     return kind
