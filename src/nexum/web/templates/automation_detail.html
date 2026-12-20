@@ -23,9 +23,15 @@
       <dt>Runs</dt><dd>{{ rule.run_count }} · last {{ rule.last_run_at|dt }}{% if rule.next_run_at and rule.enabled %} · next {{ rule.next_run_at|dt }}{% endif %}</dd>
       <dt>Saves</dt><dd>{{ rule.estimated_minutes_saved }} min per productive run</dd>
     </dl>
-    <h3>Trigger config</h3><pre class="json">{{ rule.trigger_config|pretty_json }}</pre>
-    <h3>Conditions</h3><pre class="json">{{ rule.conditions|pretty_json }}</pre>
-    <h3>Actions</h3><pre class="json">{{ rule.actions|pretty_json }}</pre>
+    <h3>Conditions</h3>
+    {% if condition_lines %}<ul class="list compact">{% for line in condition_lines %}<li>{{ line }}</li>{% endfor %}</ul>{% else %}<p class="muted">None: the rule always runs.</p>{% endif %}
+    <h3>Actions</h3>
+    <ol class="list compact">{% for item in action_items %}<li><code>{{ item.type }}</code>{% if item.params %} <span class="muted">{% for key, value in item.params.items() %}{{ key }} = {{ value or '(empty)' }}{{ ' · ' if not loop.last }}{% endfor %}</span>{% endif %}</li>{% endfor %}</ol>
+    <details><summary>Definition as JSON</summary>
+      <h3>Trigger config</h3><pre class="json">{{ rule.trigger_config|pretty_json }}</pre>
+      <h3>Conditions</h3><pre class="json">{{ rule.conditions|pretty_json }}</pre>
+      <h3>Actions</h3><pre class="json">{{ rule.actions|pretty_json }}</pre>
+    </details>
   </section>
   <section class="card">
     <h2>Run history</h2>

@@ -86,3 +86,13 @@ table.nums td { font-variant-numeric: tabular-nums; }
 .heat-wrap { overflow-x: auto; } table.heat { border-collapse: separate; border-spacing: 2px; } table.heat th { font-size: 10px; padding: 2px 3px; text-align: center; white-space: nowrap; }
 table.heat th:first-child { text-align: left; } table.heat td { border: 0; padding: 0; } table.heat td.heat-cell { width: 26px; height: 26px; min-width: 26px; text-align: center; font-size: 11px; font-weight: 600; color: #0b0b0b; border-radius: 3px; }
 table.heat td.heat-cell.gap { outline: 2px solid #fbb315; outline-offset: -2px; } table.heat td.num { padding: 0 8px; font-variant-numeric: tabular-nums; } table.heat td.num.over { color: #dc3c3d; font-weight: 600; }
+
+.builder-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.builder-row > input, .builder-row > select { flex: 1 1 160px; }
+.builder-action { align-items: stretch; }
+.builder-action .params { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 10px; width: 100%; }
+.builder-action .params:empty { display: none; }
+.builder-action .params label { display: flex; flex-direction: column; gap: 2px; font-size: 0.85rem; color: var(--muted); min-width: 0; }
+.builder-action .params label > input, .builder-action .params label > select { width: 100%; }
+.builder-action .params .span-all, .builder-action .params > small { grid-column: 1 / -1; }
+.builder legend { font-weight: 600; } .builder .btn { align-self: center; }

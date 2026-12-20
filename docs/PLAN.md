@@ -141,7 +141,7 @@ and a pilot customer contact. Each milestone ends with a demo and a tagged relea
 | M1 | Operate safely | done (0.2.0) | migrations, Postgres in CI, company time zone; still open: backup runbook, CSV employee import |
 | M2 | Scheduling v1 | done (0.3.0) | availability, claims/drops/hand-overs, skills, iCal feed, print view, coverage heatmap |
 | M3 | Time & payroll v1 | done (0.3.0) | premiums, holidays, rounding, bi-weekly, vacation balance, payslip PDFs by e-mail, bookkeeping journal with SIE 4/CSV; still open: reconciliation view, Fortnox API |
-| M4 | Automation v1 | mostly done (0.2.0) | e-mail + chat + webhook, structured trigger editor, retries, dry runs, report, 14 new recipes; still open: condition/action builder without JSON, digest mode, per-department scoping |
+| M4 | Automation v1 | done (0.3.0) | e-mail + chat + webhook, row-based rule builder, retries, dry runs, report, 26 recipes; still open: digest mode, per-department scoping |
 | M5 | Insight | mostly done (0.3.0) | labour cost vs budget per department, overtime/premium and absence trends, coverage heatmap, CSV exports, weekly digest e-mail; still open: saved views, Excel export, headcount changes |
 | M6 | Security & compliance | mostly done (0.2.0) | password reset, CSRF, rate limits, security headers, GDPR export/anonymise; still open: OIDC, retention job, external review |
 | M7 | Launch | 1–2 | setup wizard done; still open: docs site, monitoring, load test, pilot sign-off, `v1.0.0` |
@@ -186,7 +186,7 @@ Goal: one full month of payroll produced by Nexum and accepted by the bookkeeper
 Goal: a non-technical admin builds a rule in under two minutes and trusts it.
 
 - Delivery channels: e-mail (SMTP), generic webhook (already), Slack and Microsoft Teams incoming webhooks; per-user channel preferences; digest mode.
-- Rule builder UI: pick trigger, add conditions with dropdowns, add actions with forms; live "what would this have done last week" dry run.
+- ~~Rule builder UI: pick trigger, add conditions with dropdowns, add actions with forms~~ (0.3.0); still open: live "what would this have done last week" dry run.
 - Reliability: retries with backoff for transient action failures, dead-letter list, run timeouts, per-rule circuit breaker, idempotency keys on notifications.
 - Scoping: rules per department; template variables documented in the UI.
 - Effectiveness report: hours saved per rule, response time from event to action, notification open/ack rates; exported monthly.
@@ -246,7 +246,7 @@ has an acceptance criterion so it can be copied straight into a GitHub issue.
 10. ~~Break/rounding rules; vacation accrual and balance.~~ Done in 0.2.0.
 11. ~~Payslip PDF and e-mail delivery.~~ Done in 0.3.0 (PDF per payslip/period, `email_payslips` action, opt-in recipe).
 12. ~~Bookkeeping exports (CSV, SIE4).~~ Done in 0.3.0 (journal page, SIE 4 and CSV, account settings).
-13. Condition/action builder without JSON (structured trigger editor, dry runs and retries are done).
+13. ~~Condition/action builder without JSON.~~ Done in 0.3.0 (row-based editor, JSON under Advanced).
 14. Digest mode (incoming-webhook channel is done).
 15. ~~Password reset and OIDC login; login rate limiting.~~ Done in 0.2.0 (OIDC and the docs site remain).
 16. Retention job as an automation recipe (GDPR export/erase is done).

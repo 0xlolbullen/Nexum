@@ -1,9 +1,9 @@
 # Automation reference
 
 An automation rule is **trigger → conditions → actions**. Rules live in the
-`automation_rules` table and are edited from the UI (`/automations`, with a structured
-trigger form and JSON for conditions and actions), the API (`/api/v1/automations/rules`)
-or shipped as built-in recipes. *Test run* on a rule page executes it and rolls every
+`automation_rules` table and are edited from the UI (`/automations`: a form with rows for
+the trigger, each condition and each action, plus an *Advanced* JSON view for nested
+conditions), the API (`/api/v1/automations/rules`) or shipped as built-in recipes. *Test run* on a rule page executes it and rolls every
 change back, so you can see what it would do.
 
 ```json
@@ -117,7 +117,7 @@ is credited only when at least one action reports that it did real work.
 |---|---|---|
 | `auto_approve_shift_requests` | `kinds`: list of claim|drop|transfer (default ["claim"]) | Approve pending shift requests that cause no conflict (the event's request, or all pending). |
 | `auto_assign_open_shifts` | `weeks_ahead`: int: cover that whole ISO week (0 = this week); overrides the day window, `days`: window length in days from now (default 7), `start_days`: offset from now in days (default 0) | Fill open shifts with available employees (no clashes, no time off, under weekly hours). |
-| `chat_webhook` | `url`: https://hooks.slack.com/..., `text`: template | Post a message to a Slack/Teams incoming webhook (requires webhooks to be enabled). |
+| `chat_webhook` | `url`: https://hooks.slack.com/..., `text`: template, `timeout`: seconds (default 10) | Post a message to a Slack/Teams incoming webhook (requires webhooks to be enabled). |
 | `close_previous_pay_period` | — | Close the previous pay period (last month or last bi-weekly period): final payslips, locked. |
 | `compute_current_payroll` | — | Recompute payslip previews for the current (open) pay period. |
 | `contract_end_reminders` | `days`: int (default 30) | Remind managers about employees whose contract ends within the coming days. |
@@ -129,10 +129,10 @@ is credited only when at least one action reports that it did real work.
 | `flag_overtime` | `threshold_hours`: float (default: settings threshold) | Warn managers about employees scheduled above the weekly overtime threshold this week. |
 | `generate_next_week_schedule` | `weeks_ahead`: int (default 1), `department_id`: int (optional) | Create draft open shifts from the schedule templates for an upcoming week. |
 | `log` | `message`: template | Append a message to the run log (useful for testing rules). |
-| `notify_employee` | `employee_id`: int (optional, default event.employee_id), `title`: template, `body`: template | Notify the employee referenced by the event (event.employee_id) or an explicit employee_id. |
+| `notify_employee` | `employee_id`: int (optional, default event.employee_id), `title`: template, `body`: template, `level`: info|warning|critical, `link`: in-app path to open, e.g. /me (optional) | Notify the employee referenced by the event (event.employee_id) or an explicit employee_id. |
 | `notify_open_shifts` | `days`: int (default 7), `role`: role to notify (default manager) | Send managers a digest of open shifts in the coming days (silent when there are none). |
 | `notify_payslips_ready` | `period_id`: int (optional) | Tell each employee with a payslip in the period (event.period_id or last closed) it is ready. |
-| `notify_role` | `role`: admin|manager|employee, `title`: template, `body`: template, `level`: info|warning|critical | Send an in-app notification to every user with at least the given role. |
+| `notify_role` | `role`: admin|manager|employee, `title`: template, `body`: template, `level`: info|warning|critical, `link`: in-app path to open, e.g. /schedule (optional) | Send an in-app notification to every user with at least the given role. |
 | `notify_schedule_published` | — | After a schedule is published, send each affected employee their shifts for that window. |
 | `nudge_pending_approvals` | `min_age_hours`: int (default 24) | Remind managers about time-off requests and timesheets waiting longer than a threshold. |
 | `publish_drafts` | `days`: window length in days (default 14) | Publish draft shifts that start within the window so employees can see them. |

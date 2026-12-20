@@ -37,13 +37,81 @@
         </div>
         <small class="muted">Only the fields for the chosen type and kind are used.</small>
       </fieldset>
-      <label>Conditions (JSON list, all must hold)
-        <textarea name="conditions" rows="4">{{ form.get('conditions') or '[]' }}</textarea>
-        <small class="muted">e.g. [{"field": "event.is_open", "op": "is_true"}, {"any": [{"field": "now.weekday", "op": "lt", "value": 5}]}]. Ops: eq ne gt gte lt lte in not_in contains startswith is_null not_null is_true is_false</small>
-      </label>
-      <label>Actions (JSON list, run in order)
-        <textarea name="actions" rows="7">{{ form.get('actions') or '[{"type": "notify_role", "params": {"role": "manager", "title": "Heads up: {event_name}", "body": "{event}"}}]' }}</textarea>
-      </label>
+      <fieldset class="stack builder" data-builder="cond">
+        <legend>Conditions</legend>
+        <div class="row">
+          <label>Run when <select name="conditions_match"><option value="all" {{ 'selected' if form.get('conditions_match', 'all') == 'all' }}>all conditions hold</option><option value="any" {{ 'selected' if form.get('conditions_match') == 'any' }}>any condition holds</option></select></label>
+          <span class="muted small">No conditions means the rule always runs.</span>
+        </div>
+        <div class="stack" data-rows>
+          {% for row in form.get('cond_rows', []) %}{% set i = loop.index0 %}
+          <div class="builder-row" data-row data-index="{{ i }}">
+            <input name="cond-{{ i }}-field" list="field-suggestions" value="{{ row.field }}" placeholder="field, e.g. event.is_open" aria-label="Field">
+            <select name="cond-{{ i }}-op" aria-label="Operator">{% for op, label in operator_labels.items() %}<option value="{{ op }}" {{ 'selected' if row.op == op }}>{{ label }}</option>{% endfor %}</select>
+            <input name="cond-{{ i }}-value" value="{{ row.value }}" placeholder="value (comma-separated for lists)" aria-label="Value">
+            <button type="button" class="btn btn-xs" data-remove-row>Remove</button>
+          </div>
+          {% endfor %}
+        </div>
+        <div><button type="button" class="btn btn-sm" data-add-row>Add condition</button></div>
+        <template data-row-template>
+          <div class="builder-row" data-row data-index="__INDEX__">
+            <input name="cond-__INDEX__-field" list="field-suggestions" placeholder="field, e.g. event.is_open" aria-label="Field">
+            <select name="cond-__INDEX__-op" aria-label="Operator">{% for op, label in operator_labels.items() %}<option value="{{ op }}">{{ label }}</option>{% endfor %}</select>
+            <input name="cond-__INDEX__-value" placeholder="value (comma-separated for lists)" aria-label="Value">
+            <button type="button" class="btn btn-xs" data-remove-row>Remove</button>
+          </div>
+        </template>
+        <datalist id="field-suggestions">{% for f in field_suggestions %}<option value="{{ f }}">{% endfor %}</datalist>
+      </fieldset>
+      {% macro param_field(i, key, desc, value='') -%}
+        {% set options = param_options(desc) %}
+        <label class="{{ 'span-all' if options is none and param_kind(desc) == 'text' }}">{{ key }}
+          {% if options %}<select name="act-{{ i }}-param-{{ key }}" title="{{ desc }}"><option value="">(default)</option>{% for o in options %}<option value="{{ o }}" {{ 'selected' if value == o }}>{{ o }}</option>{% endfor %}</select>
+          {% else %}<input name="act-{{ i }}-param-{{ key }}" value="{{ value }}" placeholder="{{ desc }}" title="{{ desc }}">{% endif %}
+        </label>
+      {%- endmacro %}
+      <fieldset class="stack builder" data-builder="act">
+        <legend>Actions (run in order)</legend>
+        <div class="stack" data-rows>
+          {% for row in form.get('act_rows', []) %}{% set i = loop.index0 %}{% set spec = action_specs.get(row.type) %}
+          <div class="builder-row builder-action stack" data-row data-index="{{ i }}">
+            <div class="row">
+              <label>Action <select name="act-{{ i }}-type" data-action-type>{% for a in actions %}<option value="{{ a.name }}" {{ 'selected' if row.type == a.name }}>{{ a.name }}</option>{% endfor %}</select></label>
+              <button type="button" class="btn btn-xs" data-remove-row>Remove</button>
+            </div>
+            <div class="params" data-params>
+              {% if spec %}<small class="muted">{{ spec.description }}</small>{% for key, desc in spec.params.items() %}{{ param_field(i, key, desc, row.params.get(key, '')) }}{% endfor %}{% endif %}
+              {% for key, value in row.params.items() if not spec or key not in spec.params %}{{ param_field(i, key, 'custom parameter', value) }}{% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <div><button type="button" class="btn btn-sm" data-add-row>Add action</button></div>
+        <template data-row-template>
+          <div class="builder-row builder-action stack" data-row data-index="__INDEX__">
+            <div class="row">
+              <label>Action <select name="act-__INDEX__-type" data-action-type>{% for a in actions %}<option value="{{ a.name }}">{{ a.name }}</option>{% endfor %}</select></label>
+              <button type="button" class="btn btn-xs" data-remove-row>Remove</button>
+            </div>
+            <div class="params" data-params></div>
+          </div>
+        </template>
+        {% for a in actions %}<template data-params-template="{{ a.name }}"><small class="muted">{{ a.description }}</small>{% for key, desc in a.params.items() %}{{ param_field('__INDEX__', key, desc) }}{% endfor %}</template>{% endfor %}
+        <small class="muted">Leave a parameter blank to use its default. Titles and bodies accept template variables such as {employee.full_name}.</small>
+      </fieldset>
+      <details {{ 'open' if form.get('use_json') }}>
+        <summary>Advanced: edit as JSON</summary>
+        {% if form.get('needs_json') %}<p class="flash flash-info">These conditions use nesting (any/all/not), which the rows above cannot show. Edit them here.</p>{% endif %}
+        <label class="check"><input type="hidden" name="use_json" value="0"><input type="checkbox" name="use_json" value="1" {{ 'checked' if form.get('use_json') }}> Save the JSON below instead of the rows above</label>
+        <label>Conditions (JSON list, all must hold)
+          <textarea name="conditions" rows="4">{{ form.get('conditions') or '[]' }}</textarea>
+          <small class="muted">e.g. [{"field": "event.is_open", "op": "is_true"}, {"any": [{"field": "now.weekday", "op": "lt", "value": 5}]}]. Ops: {{ operator_labels.keys()|join(' ') }}</small>
+        </label>
+        <label>Actions (JSON list, run in order)
+          <textarea name="actions" rows="7">{{ form.get('actions') or '[]' }}</textarea>
+        </label>
+      </details>
       <div class="row">
         <label>Estimated minutes saved per productive run <input type="number" name="estimated_minutes_saved" value="{{ form.get('estimated_minutes_saved', 5) }}" min="0"></label>
         <label class="check"><input type="hidden" name="enabled" value="0"><input type="checkbox" name="enabled" value="1" {{ 'checked' if form.get('enabled', True) }}> enabled</label>

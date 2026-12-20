@@ -134,6 +134,7 @@ def _already_notified(ctx: RunContext, source: str) -> bool:
         "title": "template",
         "body": "template",
         "level": "info|warning|critical",
+        "link": "in-app path to open, e.g. /schedule (optional)",
     },
 )
 def notify_role(ctx: RunContext, **params: Any) -> ActionResult:
@@ -159,6 +160,8 @@ def notify_role(ctx: RunContext, **params: Any) -> ActionResult:
         "employee_id": "int (optional, default event.employee_id)",
         "title": "template",
         "body": "template",
+        "level": "info|warning|critical",
+        "link": "in-app path to open, e.g. /me (optional)",
     },
 )
 def notify_employee(ctx: RunContext, **params: Any) -> ActionResult:
@@ -229,7 +232,7 @@ def webhook(ctx: RunContext, **params: Any) -> ActionResult:
 @action(
     "chat_webhook",
     "Post a message to a Slack/Teams incoming webhook (requires webhooks to be enabled).",
-    {"url": "https://hooks.slack.com/...", "text": "template"},
+    {"url": "https://hooks.slack.com/...", "text": "template", "timeout": "seconds (default 10)"},
 )
 def chat_webhook(ctx: RunContext, **params: Any) -> ActionResult:
     url = params.get("url")

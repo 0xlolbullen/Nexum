@@ -10,6 +10,10 @@
 - Dashboard tile for this month's labour cost against budget.
 - Tests pin the clock (`nexum.models.types.freeze_time`) so the suite does not depend on the real date.
 
+### Automation editor
+- Rules are built from rows: a field/operator/value row per condition (with suggestions and plain-language operators, any/all matching) and a block per action whose parameter fields follow the chosen action. Values are typed automatically (numbers, booleans, lists). JSON remains available under *Advanced* and is used for nested conditions.
+- Rule pages describe conditions and actions in words; the JSON definition folds away.
+
 ### Payroll documents and bookkeeping
 - Payslips as PDF: per payslip, per period (one page each) and for employees on *My pay*; a dependency-free PDF writer (`nexum.services.pdf`).
 - Payslips by e-mail: `POST /payroll/{id}/email`, `POST /api/v1/payroll/periods/{id}/email`, the `email_payslips` action and the opt-in `payslip-emails` recipe (fires on `pay_period.closed`). Each payslip remembers when it was sent, so re-runs only send what is missing.

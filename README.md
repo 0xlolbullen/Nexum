@@ -9,7 +9,7 @@ their schedules and pay, and an automation engine does the coordination work in 
 - **Payroll** — monthly or bi-weekly periods, weekly overtime, evening/night/weekend/holiday premiums, rounding and break rules, unpaid-leave deductions, vacation balance, payslips as PDF (download or e-mail), bookkeeping journal with SIE 4 and CSV export.
 - **Employee self-service** — my shifts (with an iCal feed), my pay, my time, my requests, my availability, notifications by e-mail if wanted.
 - **Insights** — labour cost vs budget per department and month (estimates until payroll closes), overtime and premium trends, absence rates, a coverage heatmap for the coming days, CSV exports and a weekly digest e-mail.
-- **Automation** — rules made of *trigger → conditions → actions*, 25 built-in recipes, a rule editor with dry runs, e-mail and Slack/Teams delivery, run history and an effectiveness report.
+- **Automation** — rules made of *trigger → conditions → actions*, 26 built-in recipes, a rule builder that needs no JSON, dry runs, e-mail and Slack/Teams delivery, run history and an effectiveness report.
 - **Operations** — company settings (time zone, currency, payroll rules, SMTP), migrations, CSRF and security headers, login rate limiting, password reset, GDPR export and anonymisation, first-run setup wizard.
 
 Everything is served by one Python process (FastAPI) with a server-rendered UI, a JSON API
@@ -27,9 +27,9 @@ Everything is served by one Python process (FastAPI) with a server-rendered UI, 
 |---|---|
 | ![Automation report](docs/screenshots/automation-report.png) | ![My shifts](docs/screenshots/me-shifts.png) |
 
-| Reports (labour cost, trends, coverage) | |
+| Reports (labour cost, trends, coverage) | Rule editor (no JSON needed) |
 |---|---|
-| ![Reports](docs/screenshots/reports.png) | |
+| ![Reports](docs/screenshots/reports.png) | ![Rule editor](docs/screenshots/automation-edit.png) |
 
 More in [`docs/screenshots`](docs/screenshots): settings, payroll period, approvals, pay page, availability.
 

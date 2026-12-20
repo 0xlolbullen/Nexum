@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from nexum.api import deps
 from nexum.api.deps import AdminUser, CurrentUser, DbSession, ManagerUser, OptionalUser
-from nexum.automation import get_engine
+from nexum.automation import builder, get_engine
 from nexum.automation import schedule as schedule_rules
 from nexum.automation.actions import list_actions
 from nexum.automation.engine import AutomationEngine
@@ -1177,7 +1177,13 @@ def trigger_config_from_form(trigger_type: TriggerType, form: dict[str, Any]) ->
 
 def form_from_rule(rule: AutomationRule | None) -> dict[str, Any]:
     if rule is None:
-        return {"trigger_type": "schedule", "schedule_kind": "daily", "at": "07:00"}
+        return {
+            "trigger_type": "schedule",
+            "schedule_kind": "daily",
+            "at": "07:00",
+            "actions": json.dumps(DEFAULT_ACTIONS, indent=2),
+            **builder_form([], DEFAULT_ACTIONS),
+        }
     config = rule.trigger_config
     return {
         "name": rule.name,
@@ -1194,6 +1200,27 @@ def form_from_rule(rule: AutomationRule | None) -> dict[str, Any]:
         "actions": json.dumps(rule.actions, indent=2),
         "estimated_minutes_saved": rule.estimated_minutes_saved,
         "enabled": rule.enabled,
+        **builder_form(rule.conditions, rule.actions),
+    }
+
+
+DEFAULT_ACTIONS: list[dict[str, Any]] = [
+    {
+        "type": "notify_role",
+        "params": {"role": "manager", "title": "Heads up: {event_name}", "body": "{event}"},
+    }
+]
+
+
+def builder_form(conditions: Any, actions: Any) -> dict[str, Any]:
+    """Rows for the structured editor; falls back to the JSON view for nested conditions."""
+    rows, match, representable = builder.condition_rows(conditions)
+    return {
+        "cond_rows": rows,
+        "conditions_match": match,
+        "act_rows": builder.action_rows(actions),
+        "use_json": not representable,
+        "needs_json": not representable,
     }
 
 
@@ -1219,6 +1246,11 @@ def _render_rule_form(
         schedule_kinds=schedule_rules.KINDS,
         weekdays=["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
         form=form,
+        action_specs={spec.name: spec for spec in list_actions()},
+        operator_labels=builder.OPERATOR_LABELS,
+        field_suggestions=builder.FIELD_SUGGESTIONS,
+        param_options=builder.param_options,
+        param_kind=builder.param_kind,
     )
 
 
@@ -1227,11 +1259,26 @@ async def _save_rule_from_form(
 ) -> Response:
     raw = await request.form()
     form: dict[str, Any] = {k: v for k, v in raw.items() if isinstance(v, str)}
+    use_json = form.get("use_json") == "1" or not builder.has_builder_fields(form)
+    form.update(
+        {
+            "cond_rows": builder.raw_condition_rows(form),
+            "act_rows": builder.raw_action_rows(form),
+            "use_json": use_json,
+            "needs_json": False,
+        }
+    )
     try:
         trig = TriggerType(str(form.get("trigger_type") or "schedule"))
         config = trigger_config_from_form(trig, form)
-        conds = parse_json(form.get("conditions"), "Conditions", [])
-        acts = parse_json(form.get("actions"), "Actions", [])
+        if use_json:
+            conds = parse_json(form.get("conditions"), "Conditions", [])
+            acts = parse_json(form.get("actions"), "Actions", [])
+        else:
+            conds = builder.conditions_from_form(form)
+            acts = builder.actions_from_form(form)
+            form["conditions"] = json.dumps(conds, indent=2)
+            form["actions"] = json.dumps(acts, indent=2)
         name = str(form.get("name") or "").strip()
         if not name:
             raise ValidationError("Name is required")
@@ -1359,6 +1406,8 @@ def automation_detail(request: Request, db: DbSession, user: ManagerUser, rule_i
         rule=rule,
         runs=runs,
         trigger_text=describe_trigger(rule),
+        condition_lines=builder.describe_conditions(rule.conditions),
+        action_items=builder.action_rows(rule.actions),
     )
 
 
