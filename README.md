@@ -147,9 +147,11 @@ Product plan, roadmap and backlog to v1.0: [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Status
 
-Version 0.2.0 covers milestones M0 to M6 of the plan except a few items listed there
-(Slack/Teams beyond incoming webhooks, onboarding docs site). It runs on SQLite or PostgreSQL with migrations, and the test suite (about 140
-tests, ~95% line coverage) runs against both. See [`CHANGELOG.md`](CHANGELOG.md).
+Version 0.3.0 covers milestones M0 to M6 of the plan and the operations part of M7
+(backups, metrics, runbook, load test). What remains is listed in the plan: Slack/Teams
+beyond incoming webhooks, an onboarding docs site, OpenTelemetry tracing and the pilot
+sign-off. It runs on SQLite or PostgreSQL with migrations, and the test suite (188 tests)
+runs against both. See [`CHANGELOG.md`](CHANGELOG.md).
 
 ## License
 

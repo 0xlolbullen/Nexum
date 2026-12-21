@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 - 2026-12-21
 
 ### Insights
 - `/reports`: labour cost per department and month against a monthly budget (payslips when the period is computed, live estimates otherwise), overtime and premium hours trend, absence and sick-leave rates, and a coverage heatmap (staffed vs template headcount per hour) for the coming days. Filters by months, days and department.

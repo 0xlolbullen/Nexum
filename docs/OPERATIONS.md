@@ -72,7 +72,7 @@ WantedBy=multi-user.target
 |---|---|---|
 | `NEXUM_SECRET_KEY` | 32+ random bytes (`openssl rand -hex 32`) | signs session cookies; rotating it signs everyone out |
 | `NEXUM_ENVIRONMENT` | `production` | secure cookies, no debug output |
-| `NEXUM_DATABASE_URL` | PostgreSQL URL for shared installs | SQLite allows one writer at a time |
+| `NEXUM_DATABASE_URL` | PostgreSQL URL for shared installs, a UTF8-encoded database | SQLite allows one writer at a time; a `SQL_ASCII` database makes the driver return bytes and the app fails on start |
 | TLS | terminate at the proxy, pass `X-Forwarded-Proto` and `X-Forwarded-For` | password-reset links and the single sign-on redirect use the request's public URL |
 | `NEXUM_METRICS_TOKEN` | random string | lets Prometheus scrape `/metrics` without a login |
 | `NEXUM_AUTOMATION_WEBHOOKS_ENABLED` | `false` unless rules call webhooks or chat | outbound calls from the automation engine are opt-in |

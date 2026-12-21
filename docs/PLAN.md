@@ -12,7 +12,7 @@ issue-ready backlog at the end.
 
 ## 0. Where we are
 
-Version 0.2.0 (this branch) delivers the M0 foundation plus most of milestones M1 to M6.
+Version 0.3.0 (this branch) delivers the M0 foundation, milestones M1 to M6 and the operations items of M7.
 The table shows what exists today; the roadmap in section 4 lists what is still open.
 
 | Area | Status | Notes |
@@ -304,7 +304,7 @@ has an acceptance criterion so it can be copied straight into a GitHub issue.
 
 ## 10. Next two weeks (concrete)
 
-1. Merge this branch and tag `v0.2.0`; deploy the compose stack for an internal trial.
+1. Merge this branch and tag `v0.3.0`; deploy the compose stack for an internal trial.
 2. Pilot: load the pilot company's real templates, premium windows and holidays through
    `/settings` and `/templates`; run one payroll period in parallel with the current
    process and reconcile the CSV export line by line.
