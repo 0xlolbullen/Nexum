@@ -6,6 +6,7 @@ import contextlib
 import random
 from datetime import date, time, timedelta
 from decimal import Decimal
+from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -72,6 +73,50 @@ def create_admin(
             session, email=email, full_name=name, password=password, role=Role.ADMIN
         )
         typer.echo(f"Admin {user.email} created")
+
+
+@app.command()
+def backup(
+    out: Annotated[Path, typer.Option("--out", "-o", help="Directory for backup files")] = Path(
+        "backups"
+    ),
+    keep: Annotated[
+        int, typer.Option(help="Newest backups to keep in the directory (0 keeps all)")
+    ] = 14,
+) -> None:
+    """Write a consistent database backup (SQLite snapshot or pg_dump) and prune old ones."""
+    from nexum.services import backups
+
+    try:
+        path = backups.create(get_settings().database_url, out, keep=keep)
+    except backups.BackupError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(f"Backup written to {path} ({path.stat().st_size:,} bytes)")
+
+
+@app.command()
+def restore(
+    file: Annotated[Path, typer.Argument(help="A file written by `nexum backup`")],
+    yes: Annotated[bool, typer.Option("--yes", help="Do not ask for confirmation")] = False,
+) -> None:
+    """Replace the database with a backup. Stop the application first."""
+    from nexum.services import backups
+
+    url = get_settings().database_url
+    if not yes and not typer.confirm(
+        f"Replace the database at {url} with {file}? Stop the application first.", default=False
+    ):
+        raise typer.Abort()
+    try:
+        backups.restore(url, file)
+    except backups.BackupError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(
+        f"Database restored from {file}. Run `nexum db upgrade` if the backup is older than "
+        "this version, then start the application."
+    )
 
 
 @app.command()
@@ -416,6 +461,47 @@ def automations_run_due() -> None:
         typer.echo("Nothing due.")
     for run in runs:
         typer.echo(f"#{run.rule_id} {run.status.value}: {'; '.join(run.log)}")
+
+
+@automations_app.command("ticker")
+def automations_ticker(
+    interval: Annotated[
+        int | None, typer.Option(help="Seconds between ticks (default: the configured tick)")
+    ] = None,
+) -> None:
+    """Run the scheduled-rule ticker as its own process (multi-worker deployments)."""
+    import logging
+    import os
+    import signal
+    import threading
+
+    from nexum.automation import get_engine
+    from nexum.db import init_db
+
+    if not logging.getLogger().handlers:
+        logging.basicConfig(
+            level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s"
+        )
+    seconds = interval or get_settings().automation_tick_seconds
+    init_db()
+    engine = get_engine()
+    engine.subscribe()
+    stop = threading.Event()
+    previous = {
+        sig: signal.signal(sig, lambda *_: stop.set()) for sig in (signal.SIGINT, signal.SIGTERM)
+    }
+    typer.echo(f"Automation ticker running every {seconds}s (pid {os.getpid()}); SIGTERM stops it.")
+    try:
+        while not stop.wait(seconds):
+            try:
+                for run in engine.tick():
+                    typer.echo(f"#{run.rule_id} {run.status.value}: {'; '.join(run.log)}")
+            except Exception:  # never let one bad tick kill the process
+                logging.getLogger("nexum.automation").exception("automation tick failed")
+    finally:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
+    typer.echo("Automation ticker stopped.")
 
 
 @automations_app.command("fire")

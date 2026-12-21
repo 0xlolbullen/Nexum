@@ -10,6 +10,16 @@
 - Dashboard tile for this month's labour cost against budget.
 - Tests pin the clock (`nexum.models.types.freeze_time`) so the suite does not depend on the real date.
 
+### Fixed
+- Payroll counted a published shift twice when it crossed Sunday midnight or a pay-period boundary (once in each week or period). Paid time is now attributed to the week and period the shift starts in; an approved time entry linked to a shift follows that shift, so a clock-in a few minutes after midnight no longer moves the pay. Payslip estimates also load each employee's time with a handful of queries instead of a pair per week, which makes the dashboard and the reports pages about twice as fast.
+
+### Operations
+- `nexum backup` writes a consistent copy of the database (SQLite backup API with an integrity check, or `pg_dump`) and prunes old copies; `nexum restore` puts one back.
+- `/metrics` in Prometheus text format: requests and latency histograms per route template, automation rules, runs, minutes saved and ticker state, active employees and the approval backlog. Readable by administrators or with `NEXUM_METRICS_TOKEN`.
+- `/healthz` and `/metrics` are no longer access-logged when they succeed.
+- `nexum automations ticker` runs the scheduled-rule ticker as its own process, so the web app can run with several uvicorn workers (`NEXUM_AUTOMATION_ENABLED=false` there). File-based SQLite databases now use WAL journaling.
+- `scripts/loadtest.py` drives concurrent signed-in users through the main pages and reports latency percentiles; `docs/OPERATIONS.md` is the runbook (deployment, checklist, upgrades, backups, monitoring, incidents, security).
+
 ### Single sign-on
 - Sign in through any OpenID Connect provider (Microsoft Entra ID, Google Workspace, Okta, Keycloak, ...): authorization code flow with PKCE, ID tokens verified against the provider's keys, accounts matched by e-mail and pinned to the provider's subject on first use. Optional domain allow-list and automatic logins for existing employee records. Configured with the `NEXUM_OIDC_*` variables; password sign-in remains as a fallback.
 

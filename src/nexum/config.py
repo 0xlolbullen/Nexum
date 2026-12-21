@@ -32,6 +32,12 @@ class Settings(BaseSettings):
     automation_retry_attempts: int = 3
     automation_retry_backoff_seconds: float = 0.5
 
+    # Operations
+    metrics_token: str = Field(
+        default="",
+        description="Bearer token allowed to read /metrics (administrators always can)",
+    )
+
     # Single sign-on (OpenID Connect). Set the issuer and client id to show the button.
     oidc_issuer: str = Field(
         default="",

@@ -33,7 +33,9 @@ from nexum.models import (
     PayPeriodType,
     Payslip,
     PayType,
+    Shift,
     ShiftStatus,
+    TimeEntry,
     TimeEntryStatus,
     TimeOffKind,
     User,
@@ -250,43 +252,103 @@ def premium_for_interval(
     return {k: hours(v) for k, v in by_label.items()}, extra
 
 
-def paid_intervals(
-    session: Session, employee: Employee, lo: datetime, hi: datetime, rules: PayrollRules
-) -> list[PaidInterval]:
+@dataclass
+class PaidTime:
+    """An employee's payable time for one window, loaded with a handful of queries.
+
+    Every paid hour lands in exactly one week and one pay period: a published shift belongs
+    to the window its start falls in, an approved entry linked to a shift follows that shift
+    (a clock-in a few minutes after midnight does not move the pay to the next week), and an
+    unlinked entry follows its clock-in.
+    """
+
+    entries: list[TimeEntry]
+    shifts: list[Shift]
+    shifts_by_id: dict[int, Shift]
+
+    def anchor(self, entry: TimeEntry) -> datetime:
+        shift = self.shifts_by_id.get(entry.shift_id) if entry.shift_id is not None else None
+        return shift.starts_at if shift is not None else entry.clock_in
+
+    def intervals(self, lo: datetime, hi: datetime, rules: PayrollRules) -> list[PaidInterval]:
+        """Paid intervals attributed to [lo, hi); entries replace the shifts they cover."""
+        result: list[PaidInterval] = []
+        covered_shift_ids: set[int] = set()
+        for entry in self.entries:
+            if entry.clock_out is None or not lo <= self.anchor(entry) < hi:
+                continue
+            result.append(
+                PaidInterval(
+                    entry.clock_in, entry.clock_out, entry_paid_hours(entry, rules), "entry"
+                )
+            )
+            if entry.shift_id is not None:
+                covered_shift_ids.add(entry.shift_id)
+        for shift in self.shifts:
+            if shift.id in covered_shift_ids or not lo <= shift.starts_at < hi:
+                continue
+            result.append(
+                PaidInterval(
+                    shift.starts_at, shift.ends_at, shift_paid_hours(shift, rules), "shift"
+                )
+            )
+        return result
+
+
+def load_paid_time(session: Session, employee: Employee, lo: datetime, hi: datetime) -> PaidTime:
+    """Approved entries and published shifts attributed to [lo, hi) for one employee."""
+    all_shifts = [
+        shift
+        for shift in list_shifts(session, lo, hi, employee_id=employee.id, include_cancelled=True)
+        if lo <= shift.starts_at < hi
+    ]
+    shifts_by_id = {shift.id: shift for shift in all_shifts}
     entries = entries_in_window(
         session, lo, hi, employee_id=employee.id, statuses=(TimeEntryStatus.APPROVED,)
     )
-    intervals: list[PaidInterval] = []
-    covered_shift_ids: set[int] = set()
-    for entry in entries:
-        if entry.clock_out is None:
-            continue
-        intervals.append(
-            PaidInterval(entry.clock_in, entry.clock_out, entry_paid_hours(entry, rules), "entry")
+    if shifts_by_id:  # entries for this window's shifts that were clocked in outside it
+        seen = {entry.id for entry in entries}
+        linked = session.scalars(
+            select(TimeEntry).where(
+                TimeEntry.employee_id == employee.id,
+                TimeEntry.shift_id.in_(list(shifts_by_id)),
+                TimeEntry.status == TimeEntryStatus.APPROVED,
+            )
         )
-        if entry.shift_id is not None:
-            covered_shift_ids.add(entry.shift_id)
-    for shift in list_shifts(
-        session, lo, hi, employee_id=employee.id, statuses=(ShiftStatus.PUBLISHED,)
-    ):
-        if shift.id in covered_shift_ids:
-            continue
-        intervals.append(
-            PaidInterval(shift.starts_at, shift.ends_at, shift_paid_hours(shift, rules), "shift")
-        )
-    return intervals
+        entries.extend(entry for entry in linked if entry.id not in seen)
+    missing = {
+        entry.shift_id
+        for entry in entries
+        if entry.shift_id is not None and entry.shift_id not in shifts_by_id
+    }
+    if missing:  # shifts that start outside the window: their entries are paid there
+        for shift in session.scalars(select(Shift).where(Shift.id.in_(missing))):
+            shifts_by_id[shift.id] = shift
+    paid = PaidTime([], [s for s in all_shifts if s.status == ShiftStatus.PUBLISHED], shifts_by_id)
+    paid.entries = sorted(
+        (entry for entry in entries if lo <= paid.anchor(entry) < hi),
+        key=lambda entry: (entry.clock_in, entry.id),
+    )
+    return paid
+
+
+def paid_intervals(
+    session: Session, employee: Employee, lo: datetime, hi: datetime, rules: PayrollRules
+) -> list[PaidInterval]:
+    return load_paid_time(session, employee, lo, hi).intervals(lo, hi, rules)
 
 
 def effective_hours_by_week(
     session: Session, employee: Employee, start: date, end: date, rules: PayrollRules
 ) -> list[WeekHours]:
     p_start, p_end = period_window(start, end)
+    paid = load_paid_time(session, employee, p_start, p_end)
     threshold = rules.weekly_overtime_threshold_hours
     weeks: list[WeekHours] = []
     for monday in iter_weeks(start, end):
         w_start, w_end = week_window(monday)
         lo, hi = max(w_start, p_start), min(w_end, p_end)
-        intervals = paid_intervals(session, employee, lo, hi, rules)
+        intervals = paid.intervals(lo, hi, rules)
         from_entries = sum((i.paid_hours for i in intervals if i.source == "entry"), Decimal("0"))
         from_shifts = sum((i.paid_hours for i in intervals if i.source == "shift"), Decimal("0"))
         total = from_entries + from_shifts

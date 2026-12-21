@@ -1,3 +1,6 @@
+import os
+import signal
+import threading
 from pathlib import Path
 
 import pytest
@@ -79,3 +82,11 @@ def test_create_admin(file_db: str) -> None:
         ],
     )
     assert result.exit_code != 0
+
+
+def test_automations_ticker_stops_on_sigterm(file_db: str) -> None:
+    threading.Timer(0.4, lambda: os.kill(os.getpid(), signal.SIGTERM)).start()
+    result = runner.invoke(app, ["automations", "ticker", "--interval", "1"])
+    assert result.exit_code == 0, result.output
+    assert "running every 1s" in result.output and "stopped" in result.output
+    assert signal.getsignal(signal.SIGTERM) is signal.SIG_DFL  # handler restored

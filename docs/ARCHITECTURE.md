@@ -184,6 +184,9 @@ that must answer `/healthz`.
 
 - `Dockerfile` builds a slim image with `uv`; the container runs `nexum db upgrade` then uvicorn.
 - `docker-compose.yml` adds PostgreSQL 16; set `NEXUM_SECRET_KEY` before exposing it.
+- `/healthz` reports the database and the ticker; `/metrics` serves Prometheus text format
+  (request histograms per route template, automation and backlog gauges). Backups, upgrades,
+  monitoring and the incident playbook are in [OPERATIONS.md](OPERATIONS.md).
 - The automation ticker runs inside the web process. Run exactly one web replica until the
   ticker is moved to a dedicated worker (planned in M4, see `docs/PLAN.md`); with several
   replicas each would run the scheduled rules.

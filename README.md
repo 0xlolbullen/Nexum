@@ -67,8 +67,11 @@ nexum init-db [--drop]                   create the schema and install recipes
 nexum seed [--reset]                     load the demo company
 nexum serve [--host] [--port] [--reload]  run the app with uvicorn
 nexum create-admin                       create an administrator login
+nexum backup [--out DIR] [--keep N]      consistent database backup (SQLite snapshot or pg_dump)
+nexum restore FILE [--yes]               replace the database with a backup (stop the app first)
 nexum automations list                   rules, triggers, run counts, next run
 nexum automations run-due                run every scheduled rule that is due (cron-friendly)
+nexum automations ticker                 run the scheduled-rule ticker as its own process (multi-worker setups)
 nexum automations fire <id|key>          run one rule now
 nexum automations install-recipes [--reset]
 nexum db upgrade [REV]                   apply migrations (run on every deploy)
@@ -90,6 +93,7 @@ Environment variables (prefix `NEXUM_`) or a `.env` file; see [`.env.example`](.
 | `NEXUM_AUTOMATION_RETRY_ATTEMPTS` | `3` | attempts for webhook/chat/e-mail actions |
 | `NEXUM_AUTOMATION_RETRY_BACKOFF_SECONDS` | `0.5` | linear backoff between attempts |
 | `NEXUM_OIDC_ISSUER`, `NEXUM_OIDC_CLIENT_ID`, `NEXUM_OIDC_CLIENT_SECRET` | | single sign-on through an OpenID Connect provider (see below) |
+| `NEXUM_METRICS_TOKEN` | | bearer token that may scrape `/metrics` (administrators always can) |
 | `NEXUM_COMPANY_NAME`, `NEXUM_TIMEZONE`, `NEXUM_DEFAULT_CURRENCY`, `NEXUM_WEEKLY_OVERTIME_THRESHOLD_HOURS`, `NEXUM_OVERTIME_MULTIPLIER` | | defaults for the company settings row on first start; edit them on `/settings` afterwards |
 
 ### Single sign-on (OpenID Connect)
@@ -119,6 +123,12 @@ as a fallback for administrators.
 docker compose up --build        # app + PostgreSQL on http://localhost:8000
 docker compose exec app nexum seed
 ```
+
+## Operations
+
+Deployment shapes, the production checklist, backup and restore (`nexum backup`), `/healthz`
+and `/metrics`, alerts, the incident playbook and the load test are in
+[`docs/OPERATIONS.md`](docs/OPERATIONS.md).
 
 ## Development
 

@@ -31,11 +31,16 @@ def _make_engine(url: str) -> Engine:
             kwargs["poolclass"] = StaticPool
     engine = create_engine(url, connect_args=connect_args, future=True, **kwargs)
     if url.startswith("sqlite"):
+        file_based = "poolclass" not in kwargs
 
         @event.listens_for(engine, "connect")
         def _set_sqlite_pragma(dbapi_connection: object, _record: object) -> None:
             cursor = dbapi_connection.cursor()  # type: ignore[attr-defined]
             cursor.execute("PRAGMA foreign_keys=ON")
+            if file_based:
+                # Readers and the one writer no longer block each other; the -wal file next
+                # to the database holds recent writes, so copy it with `nexum backup`.
+                cursor.execute("PRAGMA journal_mode=WAL")
             cursor.close()
 
     return engine

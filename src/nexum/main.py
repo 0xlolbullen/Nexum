@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import secrets
 import time
 import uuid
 from collections.abc import AsyncIterator
@@ -14,21 +15,24 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, RedirectResponse, Response
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from nexum import __version__
+from nexum.api.deps import DbSession, optional_user
 from nexum.automation import get_engine
 from nexum.config import Settings, get_settings
 from nexum.db import init_db, session_scope
 from nexum.errors import AuthenticationError, NexumError, ValidationError
-from nexum.services import company
+from nexum.models import Role
+from nexum.services import company, metrics
 from nexum.services.calendar import timezone_name
 
 log = logging.getLogger("nexum")
 access_log = logging.getLogger("nexum.access")
 request_id_var: ContextVar[str] = ContextVar("request_id", default="-")
+QUIET_PATHS = ("/healthz", "/metrics")  # not access-logged when they succeed
 
 
 CSP_POLICY = (
@@ -98,18 +102,24 @@ class RequestContextMiddleware:
                 ]
             await send(message)
 
+        metrics.registry.start()
         try:
             await self.app(scope, receive, send_wrapper)
         finally:
-            elapsed_ms = (time.perf_counter() - started) * 1000
-            access_log.info(
-                "%s %s -> %s in %.1fms [%s]",
-                scope.get("method"),
-                scope.get("path"),
-                status_holder["status"],
-                elapsed_ms,
-                request_id,
+            elapsed = time.perf_counter() - started
+            status = status_holder["status"]
+            metrics.registry.finish(
+                str(scope.get("method", "")), metrics.route_label(scope), status, elapsed
             )
+            if scope.get("path") not in QUIET_PATHS or status >= 400:
+                access_log.info(
+                    "%s %s -> %s in %.1fms [%s]",
+                    scope.get("method"),
+                    scope.get("path"),
+                    status,
+                    elapsed * 1000,
+                    request_id,
+                )
             request_id_var.reset(token)
 
 
@@ -209,6 +219,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "timezone": timezone_name(),
         }
         return JSONResponse(status_code=200 if database == "ok" else 503, content=body)
+
+    @app.get("/metrics", include_in_schema=False)
+    def metrics_endpoint(request: Request, db: DbSession) -> Response:
+        """Prometheus text format; readable by administrators or with the metrics token."""
+        token = get_settings().metrics_token
+        header = request.headers.get("authorization", "")
+        allowed = bool(token) and header.startswith("Bearer ")
+        allowed = allowed and secrets.compare_digest(header[7:].strip(), token)
+        if not allowed:
+            user = optional_user(request, db)
+            allowed = user is not None and user.has_role(Role.ADMIN)
+        if not allowed:
+            return PlainTextResponse(
+                "An administrator session or the metrics token is required.\n", status_code=401
+            )
+        ticker = settings.automation_enabled and not settings.is_test and get_engine().is_running
+        body = metrics.render(db, version=__version__, ticker_running=ticker)
+        return PlainTextResponse(body, media_type=metrics.CONTENT_TYPE)
 
     return app
 

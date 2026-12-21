@@ -23,7 +23,7 @@ The table shows what exists today; the roadmap in section 4 lists what is still 
 | Delivery | done | in-app, e-mail (SMTP, per-user opt-out), Slack/Teams incoming webhooks, generic webhook |
 | JSON API | done | `/api/v1`, session auth, RBAC, OpenAPI at `/api/docs` |
 | Web UI | done | setup wizard, dashboard, employees (edit, export, anonymise), schedule grid, templates, approvals (time off, timesheets, shift requests), payroll with payslips and CSV, automations with editor/report, reports (charts, heatmap, CSV, budgets), settings, employee self-service (shifts, availability, time, pay, requests) |
-| Operations | done | company time zone, migrations (`nexum db`), CSRF, security headers, rate-limited login, password reset, request ids, `/healthz` |
+| Operations | done | company time zone, migrations (`nexum db`), CSRF, security headers, rate-limited login, password reset, request ids, `/healthz`, `/metrics`, `nexum backup`/`restore`, runbook, load test |
 | Quality gates | done | ruff, mypy strict, ~150 tests at ~95% coverage on SQLite and PostgreSQL, CI (lint, types, tests, migrations check, seed smoke, Docker build, PostgreSQL job) |
 
 Try it:
@@ -138,13 +138,13 @@ and a pilot customer contact. Each milestone ends with a demo and a tagged relea
 | # | Milestone | Weeks | Exit criteria |
 |---|---|---|---|
 | M0 | Foundation | done | v0.1.0: green CI, seedable demo, all modules present |
-| M1 | Operate safely | done (0.2.0) | migrations, Postgres in CI, company time zone; still open: backup runbook, CSV employee import |
+| M1 | Operate safely | done (0.3.0) | migrations, Postgres in CI, company time zone, backup/restore and runbook; still open: CSV employee import |
 | M2 | Scheduling v1 | done (0.3.0) | availability, claims/drops/hand-overs, skills, iCal feed, print view, coverage heatmap |
 | M3 | Time & payroll v1 | done (0.3.0) | premiums, holidays, rounding, bi-weekly, vacation balance, payslip PDFs by e-mail, bookkeeping journal with SIE 4/CSV; still open: reconciliation view, Fortnox API |
 | M4 | Automation v1 | done (0.3.0) | e-mail + chat + webhook, row-based rule builder, retries, dry runs, report, 26 recipes; still open: digest mode, per-department scoping |
 | M5 | Insight | mostly done (0.3.0) | labour cost vs budget per department, overtime/premium and absence trends, coverage heatmap, CSV exports, weekly digest e-mail; still open: saved views, Excel export, headcount changes |
 | M6 | Security & compliance | mostly done (0.3.0) | password reset, CSRF, rate limits, security headers, GDPR export/anonymise, OIDC single sign-on; still open: retention job, external review |
-| M7 | Launch | 1–2 | setup wizard done; still open: docs site, monitoring, load test, pilot sign-off, `v1.0.0` |
+| M7 | Launch | 1–2 | setup wizard, `/metrics` with alerts, load test script done; still open: docs site, tracing, pilot sign-off, `v1.0.0` |
 
 ### M1 · Operate safely (2 weeks)
 
@@ -155,7 +155,7 @@ Goal: a customer database that survives upgrades.
 - Company settings table: name, time zone, currency, overtime threshold, multiplier, week start. Replace the env-based payroll defaults.
 - Time zone: store UTC, render and parse in the company zone; schedule templates and daily automations run in company time.
 - CSV import for employees and departments with a preview step; export for every table.
-- Backup/restore runbook for SQLite and Postgres; `nexum backup` helper.
+- ~~Backup/restore runbook for SQLite and Postgres; `nexum backup` helper.~~ (0.3.0)
 - Structured logging + request ids; `/healthz` reports DB and ticker status.
 
 ### M2 · Scheduling v1 (3 weeks)
@@ -207,8 +207,8 @@ Goal: a non-technical admin builds a rule in under two minutes and trusts it.
 
 - First-run onboarding wizard (company, admin, departments, first template, first employees).
 - Documentation site (user guide, admin guide, API reference generated from OpenAPI).
-- Monitoring: OpenTelemetry traces + metrics, error reporting, alert on ticker stall.
-- Load test (500 employees, 20k shifts/month) and index review.
+- Monitoring: ~~metrics endpoint and alert on ticker stall~~ (0.3.0, `/metrics`); still open: OpenTelemetry traces, error reporting.
+- Load test: ~~script and reference run~~ (0.3.0, `scripts/loadtest.py`); still open: a 500-employee / 20k-shift data set and index review.
 - Pilot: two weeks with a real team, weekly feedback loop, punch list, then `v1.0.0`.
 
 ---

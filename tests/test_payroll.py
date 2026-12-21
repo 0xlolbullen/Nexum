@@ -134,3 +134,58 @@ def test_current_period_is_calendar_month(session: Session) -> None:
     period = payroll.current_period(session, date(2026, 2, 14))
     assert (period.start_date, period.end_date) == (date(2026, 2, 1), date(2026, 2, 28))
     assert payroll.current_period(session, date(2026, 2, 1)).id == period.id
+
+
+def test_shifts_crossing_week_and_period_edges_are_paid_once(
+    session: Session, company: Company
+) -> None:
+    sunday = MONDAY + timedelta(days=6)
+    night = datetime(sunday.year, sunday.month, sunday.day, 20, tzinfo=UTC)  # 22:00 local
+    scheduling.create_shift(
+        session,
+        department=company.department,
+        starts_at=night,
+        ends_at=night + timedelta(hours=8),  # ends Monday 06:00 local, in the next week
+        employee=company.eva,
+        status=ShiftStatus.PUBLISHED,
+    )
+    month_end = datetime(2026, 9, 30, 20, tzinfo=UTC)  # 22:00 local on the last day of September
+    scheduling.create_shift(
+        session,
+        department=company.department,
+        starts_at=month_end,
+        ends_at=month_end + timedelta(hours=8),
+        employee=company.eva,
+        status=ShiftStatus.PUBLISHED,
+    )
+    september = payroll.get_or_create_period(session, *SEPT)
+    calc = payroll.calculate_payslip(session, company.eva, september)
+    assert calc.regular_hours == Decimal("16.00")  # each shift counted once, where it starts
+    by_week = {w["week_start"]: w["from_shifts"] for w in calc.details["weeks"]}
+    assert by_week[MONDAY.isoformat()] == "8.00"
+    assert by_week[(MONDAY + timedelta(days=7)).isoformat()] == "0.00"
+    october = payroll.get_or_create_period(session, date(2026, 10, 1), date(2026, 10, 31))
+    assert payroll.calculate_payslip(session, company.eva, october).regular_hours == Decimal("0")
+
+
+def test_a_late_clock_in_follows_its_shift(session: Session, company: Company) -> None:
+    start = datetime(2026, 9, 30, 21, 30, tzinfo=UTC)  # shift 23:30 local on the 30th
+    shift = scheduling.create_shift(
+        session,
+        department=company.department,
+        starts_at=start,
+        ends_at=start + timedelta(hours=8),
+        employee=company.eva,
+        status=ShiftStatus.PUBLISHED,
+    )
+    clock_in = start + timedelta(minutes=40)  # 00:10 on 1 October
+    entry = time_tracking.record_entry(
+        session, company.eva, clock_in, clock_in + timedelta(hours=7), shift=shift
+    )
+    time_tracking.decide_entry(session, entry, approve=True)
+    september = payroll.get_or_create_period(session, *SEPT)
+    october = payroll.get_or_create_period(session, date(2026, 10, 1), date(2026, 10, 31))
+    assert payroll.calculate_payslip(session, company.eva, september).regular_hours == Decimal(
+        "7.00"
+    )
+    assert payroll.calculate_payslip(session, company.eva, october).regular_hours == Decimal("0")
